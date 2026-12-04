@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Raw market data (Yahoo Finance terms do not allow redistribution; see README to download)
+code/data/
+
+# LaTeX build files
+paper/*.aux
+paper/*.log
+paper/*.blg
+paper/*.bbl
+paper/*.out
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.xdv
+paper/main.pdf
+paper/_overleaf/
+paper/*.zip
+
+# Personal progress page (not part of the research code)
+paper/progress.html
+paper/progress_template.html

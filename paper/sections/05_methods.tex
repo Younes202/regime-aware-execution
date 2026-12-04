@@ -1,0 +1,48 @@
+\section{Methods and experimental design}\label{sec:methods}
+
+\subsection{Policies}
+
+All policies sell the same order under the same market dynamics. They differ only in how they choose the fraction of the remaining inventory to sell at each step.
+
+\begin{description}[leftmargin=1.2em,style=nextline]
+\item[TWAP] sells $X/M$ shares per step.
+\item[AC-uncond] is the classic Almgren--Chriss policy computed with the unconditional (stationary-average) parameters $\bar s^2=\sum_z\pi(z)s(z)^2$ and $\bar\eta=\sum_z\pi(z)\eta(z)$. It is the natural benchmark of a desk that ignores regimes and serves as the reference in all tables.
+\item[AC-start] is the classic policy computed with the parameters of the regime at the start of the program, kept fixed afterwards. It uses regime information once.
+\item[RAC-filtered] is the regime-aware policy of Proposition~\ref{prop:riccati} applied through the real-time filter, equation \eqref{eq:filtered}.
+\item[RAC-oracle] is the regime-aware policy that observes the true regime. It bounds what regime information can achieve.
+\item[PPO] is a reinforcement-learning agent described below.
+\end{description}
+
+\subsection{Simulation}
+
+Each Monte Carlo path draws the regime of the first trading day from the stationary distribution of $P$, preceded by 20 burn-in days whose observations warm up the filter, so that the filtered probabilities at the start of execution are realistic rather than uninformative. During the program, regimes switch at day boundaries, intraday price increments are Gaussian with regime-specific volatility, and at the end of each day the filter is updated with the realised daily return and a range-volatility observation drawn from its conditional distribution given the return and the regime.
+
+All policies are evaluated on the same paths (common random numbers). The implementation shortfall of each path is expressed in basis points of $XS_0$. The main metric is the mean--variance objective $\mathrm{MV}=\overline{\mathrm{IS}}+\lambda_{\mathrm{bp}}\,\widehat{\Var}(\mathrm{IS})$, computed with the trader's risk aversion converted to basis-point units. I report the percentage saving of each policy relative to AC-uncond, overall and for paths that start in the crisis regime, with 95\% confidence intervals from a paired bootstrap over paths (300 resamples).
+
+\subsection{Reinforcement-learning agent}
+
+\paragraph{Environment.} The agent faces the same market as the analytical policies and observes the same information: the fraction of time left, the fraction of inventory left, and the filtered regime probabilities, a vector of $2+K$ numbers in $[0,1]$. It does not observe the true regime.
+
+\paragraph{Action.} The action $a\in[-1,1]$ scales the TWAP fraction of the remaining inventory on a log scale: the agent sells $f=\min\{1,\ e^{2a}/(M-k)\}$ of its inventory. The value $a=0$ is TWAP, $a=1$ trades about 7.4 times faster and $a=-1$ about 7.4 times slower. This parametrisation centres the search on a sensible policy and keeps the action meaningful at every step. All remaining inventory is sold at the last step.
+
+\paragraph{Reward.} The per-step reward is minus the per-step term of the objective \eqref{eq:objective}, $-\big(\eta(Z_k)n_k^2+\lambda s(Z_k)^2x_{k+1}^2\big)$, expressed in basis points and divided by 10 for numerical stability. The agent and the dynamic-programming policy therefore optimise exactly the same criterion, so any difference in results comes from the solution method.
+
+\paragraph{Training.} I use proximal policy optimisation \citep{schulman2017proximal} from Stable-Baselines3 \citep{raffin2021stable}, with a multilayer perceptron of two hidden layers of 64 units, eight parallel environments, rollouts of 520 steps, ten epochs per update, a discount factor of one (finite horizon), GAE parameter 0.95 and learning rate $3\times10^{-4}$. Each agent is trained for 1.5 million environment steps (about 23,000 episodes), which takes roughly ten minutes on a laptop CPU. Three agents are trained with different random seeds to measure the variability of the method. Evaluation uses the deterministic policy.
+
+\subsection{Misspecification experiment (RQ3)}
+
+All policies are designed for the estimated market (SPY, $K=4$, $\beta=1$), then evaluated in true markets that differ in one respect at a time:
+\begin{itemize}[leftmargin=*]
+\item impact level $\times0.5$ or $\times2$ in every regime;
+\item liquidity exponent $\beta=0$ or $\beta=2$ instead of 1;
+\item regime persistence: switching probabilities doubled or halved;
+\item volatility $\times0.8$ or $\times1.2$ in every regime, which also changes the observations seen by the filter;
+\item number of regimes: the true market has $K=3$ or $K=5$ regimes (from the SPY fits), while the policies and the filter keep the four-regime model.
+\end{itemize}
+The risk aversion is a preference of the trader and is kept fixed. Each policy is compared with an oracle that knows the true market parameters and the true regime (the regime-aware DP solved on the true market), and the main metric is the regret: the percentage excess of a policy's objective over the oracle's.
+
+A second family of PPO agents is trained with domain randomisation \citep{tobin2017domain}: at the start of each training episode the market is drawn at random, with the impact level multiplied by a log-uniform factor in $[0.5,2]$, the liquidity exponent uniform in $[0,2]$, the switching probabilities scaled by a log-uniform factor in $[0.5,2]$ and the volatility scaled uniformly in $[0.8,1.2]$. The number of regimes is not randomised, so the $K=3$ and $K=5$ scenarios remain out of sample for every agent. These robust agents use the same network, reward and hyper-parameters as the base agents and are trained for two million steps with two seeds.
+
+\subsection{Reproducibility}
+
+All experiments are implemented in Python (NumPy, SciPy, hmmlearn, Gymnasium, Stable-Baselines3, PyTorch). Each experiment is a single script with fixed random seeds that writes its results to CSV files and its figures to disk; Appendix~\ref{app:repro} lists the scripts and run times.

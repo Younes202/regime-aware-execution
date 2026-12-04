@@ -1,0 +1,148 @@
+\section{Data, regime estimation and calibration}\label{sec:data}
+
+\subsection{Data}
+
+The regimes are estimated on daily data for the SPDR S\&P~500 ETF (SPY), the most liquid equity instrument in the world, from 4~January 2005 to 27~November 2026 (5,510 trading days). Prices are split- and dividend-adjusted daily open, high, low and close from Yahoo Finance. The Invesco QQQ ETF (Nasdaq-100) over the same period is used as a second asset in robustness checks.
+
+Two features enter the model. The first is the daily log return $r_t=\ln C_t-\ln C_{t-1}$. The second is the logarithm of the \citet{garman1980estimation} range-based volatility estimate,
+\begin{equation}
+\hat\sigma^{\mathrm{GK}}_t=\sqrt{\tfrac12\big(\ln H_t-\ln L_t\big)^2-(2\ln 2-1)\big(\ln C_t-\ln O_t\big)^2},
+\end{equation}
+which uses the intraday range and is several times more efficient than the absolute return as a proxy for daily volatility. Taking logs makes its distribution close to Gaussian within each regime.
+
+\subsection{Hidden Markov model}
+
+The observation $O_t=(r_t,\ln\hat\sigma^{\mathrm{GK}}_t)$ is modelled by a $K$-state Gaussian HMM with full covariance matrices: $Z_t$ is a Markov chain with transition matrix $P$, and $O_t\mid Z_t=z\sim\mathcal N(\mu_z,\Sigma_z)$. Parameters are estimated by maximum likelihood with the Baum--Welch algorithm \citep{rabiner1989tutorial}, taking the best of ten random initialisations, and states are ordered by the volatility of returns. Table~\ref{tab:bic} reports the fit for $K=1,\dots,4$.
+
+\begin{table}[ht]\centering
+\caption{HMM model selection on SPY daily data, 2005--2026}\label{tab:bic}
+\begin{tabular}{lrr}\toprule
+States $K$ & Log-likelihood & BIC\\\midrule
+1 & 11{,}564.8 & $-23{,}086.5$\\
+2 & 14{,}404.5 & $-28{,}697.1$\\
+3 & 15{,}305.6 & $-30{,}413.1$\\
+4 & 15{,}657.5 & $-31{,}013.5$\\
+5 & 15{,}764.2 & $-31{,}106.2$\\
+6 & 15{,}882.8 & $-31{,}205.6$\\\bottomrule
+\end{tabular}\\[4pt]
+\small BIC keeps decreasing up to $K=6$, but the improvement per added state falls from 5{,}611 ($K=1\to2$) to 600 ($K=3\to4$) and about 95--100 beyond. The fifth state splits the normal regime by the sign of returns rather than by volatility (Appendix~\ref{app:regimes}), which is irrelevant for execution. I keep $K=4$ and use $K=3$ and $K=5$ as robustness checks.
+\end{table}
+
+\begin{table}[ht]\centering
+\caption{Estimated regimes (SPY, $K=4$)}\label{tab:regimes}
+\begin{tabular}{lrrrr}\toprule
+Regime & Ann.\ volatility & Mean return (bp/day) & Share of days & Expected duration\\\midrule
+Calm     &  7.9\% & $+13.4$ & 41\% & 12 days\\
+Normal   & 14.7\% & $+5.3$  & 36\% & 7 days\\
+Stressed & 25.0\% & $-9.3$  & 19\% & 10 days\\
+Crisis   & 61.9\% & $-41.1$ & 4\%  & 12 days\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:regimes} summarises the four regimes. Volatility rises by a factor of almost eight from the calm to the crisis regime, mean returns fall with volatility, and all regimes are persistent, with expected durations of one to two and a half weeks. The estimated daily transition matrix is
+\begin{equation}
+\hat P=\begin{pmatrix}
+0.914 & 0.084 & 0.003 & 0.000\\
+0.097 & 0.862 & 0.040 & 0.001\\
+0.000 & 0.082 & 0.903 & 0.015\\
+0.002 & 0.000 & 0.080 & 0.918
+\end{pmatrix},
+\end{equation}
+which is close to tri-diagonal: the market moves between neighbouring regimes, and the crisis regime is almost always entered from and left towards the stressed regime.
+
+\paragraph{Descriptive statistics by regime.} Table~\ref{tab:desc} classifies each day by its most likely filtered regime and reports return and volume statistics. Two facts stand out. First, the regimes absorb the fat tails of daily returns: unconditionally, SPY returns have an excess kurtosis of 14.6, but within each regime the excess kurtosis is between $-0.4$ and $0.5$, close to the Gaussian value of zero. A mixture of four nearly Gaussian regimes is therefore a good description of daily returns, which supports the Gaussian emission model. Second, trading volume rises with volatility: relative to its 60-day median, volume is 14\% below normal in calm periods and 32\% above normal in crises. Higher volume partly offsets the effect of volatility on impact, a point used in the calibration below.
+
+\begin{table}[ht]\centering
+\caption{Descriptive statistics by filtered regime (SPY daily, 2005--2026)}\label{tab:desc}
+\small
+\begin{tabular}{lrrrrrrr}\toprule
+Regime & Days & Mean (bp) & Std.\ (\%) & Skew. & Ex.\ kurt. & Median GK vol. & Rel.\ volume\\\midrule
+Calm & 2{,}229 & $+11.0$ & 0.42 & 0.06 & 0.12 & 5.9\% & 0.86\\
+Normal & 2{,}060 & $+3.9$ & 0.90 & $-0.10$ & $-0.39$ & 10.4\% & 1.05\\
+Stressed & 1{,}021 & $-7.0$ & 1.59 & $-0.19$ & $-0.28$ & 18.3\% & 1.19\\
+Crisis & 200 & $-17.0$ & 3.98 & 0.07 & 0.49 & 40.4\% & 1.32\\\midrule
+All & 5{,}510 & $+4.0$ & 1.19 & $-0.30$ & 14.58 & 9.2\% & 0.99\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Days are assigned to the regime with the highest filtered probability. GK vol.: annualised Garman--Klass range volatility. Rel.\ volume: daily volume divided by its trailing 60-day median.
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{extra_regime_probs_stacked.png}
+\caption{Filtered probabilities of the four regimes, SPY 2005--2026 (stacked).}\label{fig:stacked}
+\end{figure}
+
+Figure~\ref{fig:stacked} shows all four filtered probabilities over the sample. Long calm stretches (2005--06, 2013--14, 2017, 2024) alternate with stressed periods, and the crisis regime appears in short, intense bursts. Figure~\ref{fig:regimes} shows the real-time filtered probability of the crisis regime alone, computed with the forward recursion \eqref{eq:filter} using only past and current data. It identifies the global financial crisis of 2008--09, the August 2011 sovereign-debt episode, the COVID-19 crash of March 2020, several episodes in 2022, and the tariff shock of April 2025.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{regimes_spy.png}
+\caption{SPY (log scale) and the real-time probability of the crisis regime. Shaded: filtered probability above 0.5.}\label{fig:regimes}
+\end{figure}
+
+\subsection{How good is the real-time filter?}
+
+A trading policy can only use the filtered probabilities, which rely on past data. To judge their quality I compare the most likely filtered regime on each day with the most likely smoothed regime from the forward--backward algorithm, which uses the whole sample and is therefore the best available ex-post classification. Table~\ref{tab:confusion} shows the result. The filter assigns the same regime as the smoother on 85--90\% of days in every regime, and its errors are always to a neighbouring regime: it never confuses a calm day with a stressed or crisis day. In the crisis regime, the filter's errors are days classified as stressed, typically at the start and the end of an episode.
+
+\begin{table}[ht]\centering
+\caption{Real-time filter versus ex-post smoothed regimes (share of days, rows sum to one)}\label{tab:confusion}
+\begin{tabular}{lrrrr}\toprule
+Smoothed $\backslash$ filtered & Calm & Normal & Stressed & Crisis\\\midrule
+Calm & \textbf{0.903} & 0.097 & 0.000 & 0.000\\
+Normal & 0.088 & \textbf{0.852} & 0.061 & 0.000\\
+Stressed & 0.000 & 0.127 & \textbf{0.850} & 0.023\\
+Crisis & 0.000 & 0.000 & 0.141 & \textbf{0.859}\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:episodes} lists the crisis episodes of at least five days in the smoothed classification, with the number of days the filter needed to put more than 50\% probability on the crisis regime. In the five major episodes --- the Lehman collapse, the early-2009 trough, the August 2011 downgrade, the COVID-19 crash and the April 2025 tariff shock --- the filter reacted on the first or second day and classified 81--96\% of the episode's days as crisis. The two short episodes of 2018 were detected later and less consistently, because their volatility was closer to the stressed regime.
+
+\begin{table}[ht]\centering
+\caption{Crisis episodes (smoothed regime, at least 5 days) and real-time detection}\label{tab:episodes}
+\begin{tabular}{llrrr}\toprule
+Start & End & Days & Filter lag (days) & Days flagged by filter\\\midrule
+2008-09-15 & 2008-12-22 & 70 & 0 & 96\%\\
+2009-01-09 & 2009-04-02 & 58 & 0 & 81\%\\
+2011-08-04 & 2011-08-11 & 6 & 1 & 83\%\\
+2018-02-05 & 2018-02-09 & 5 & 1 & 40\%\\
+2018-12-19 & 2018-12-27 & 6 & 4 & 33\%\\
+2020-02-24 & 2020-04-15 & 37 & 1 & 92\%\\
+2025-04-03 & 2025-04-11 & 7 & 1 & 86\%\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Filter lag: trading days from the start of the episode until the filtered crisis probability first exceeds 0.5.
+\end{table}
+
+\paragraph{Out-of-sample check.} The filter is causal, but the HMM parameters are estimated on the full sample, so the detection results above could benefit from parameters that have seen the later crises. To check this, I re-estimate the model on 2005--2015 only and run the filter with these frozen parameters over 2016--2026. The 2005--2015 estimates have the same crisis volatility (61.9\%) and somewhat higher volatilities and longer durations for the other regimes, since that sample contains the 2008--09 crisis but fewer calm years. Out of sample, the most likely regime agrees with the full-sample filter on 81\% of days, and all disagreements are between neighbouring regimes. The out-of-sample filter is more conservative: it labels 72\% of the full-sample crisis days as crisis and the rest as stressed. It detected the COVID-19 crash after three days instead of one, and the April 2025 shock on the first day, like the full-sample filter. Table~\ref{tab:oos} gives the details. Real-time detection with parameters estimated only on past data is therefore slightly slower, but still timely for multi-day execution.
+
+\begin{table}[ht]\centering
+\caption{Crisis detection with parameters estimated on 2005--2015 only (out of sample) versus the full sample}\label{tab:oos}
+\begin{tabular}{lrrrr}\toprule
+ & \multicolumn{2}{c}{Lag (days)} & \multicolumn{2}{c}{Days flagged}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Episode & Out of sample & Full sample & Out of sample & Full sample\\\midrule
+Feb 2018 & 4 & 1 & 20\% & 40\%\\
+Dec 2018 & 4 & 4 & 33\% & 33\%\\
+Feb--Apr 2020 & 3 & 1 & 89\% & 92\%\\
+Apr 2025 & 1 & 1 & 86\% & 86\%\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Calibration of the execution model}
+
+Table~\ref{tab:calib} lists the calibrated parameters. The per-step price volatility in regime $z$ is $s(z)=S_0\,\sigma_d(z)/\sqrt{n}$, with $\sigma_d(z)$ the daily return volatility of the regime, $S_0=100$ and $n=13$.
+
+The temporary impact coefficient is calibrated with the square-root law. The reference order is half of one day's volume, executed over five days (10\% participation). In the average market, with $\bar\sigma$ the stationary root-mean-square daily volatility, the square-root law with a unit prefactor gives an expected impact cost of $\bar\sigma\sqrt{0.10}$ of the order's value; I choose the base level $\eta_0$ so that a TWAP execution of the reference order costs exactly this amount, which gives about 39~bp. Regime-specific impact follows \eqref{eq:beta}, with $\beta=1$ (impact proportional to volatility, as implied by the square-root law) in the base case.
+
+The volume statistics of Table~\ref{tab:desc} give a rough check on this choice. Under the square-root law, impact for a given order scales as $\sigma/\sqrt{V}$. From the calm to the crisis regime, median range volatility rises by a factor of $40.4/5.9\approx6.9$ and relative volume by $1.32/0.86\approx1.53$, so impact rises by about $6.9/\sqrt{1.53}\approx5.6$. Matching $5.6=6.9^{\beta}$ gives $\beta\approx0.89$. Repeating the calculation for every pair of regimes gives values between 0.83 and 0.94. The base case $\beta=1$ is therefore slightly conservative for the value of regime information: Section~\ref{sec:results} shows that this value falls as $\beta$ rises. These figures rest on the square-root law with a constant prefactor and on ETF-level volume, so they are indicative rather than a substitute for the order-level estimate discussed in Section~\ref{sec:discussion}.
+
+Risk aversion is chosen so that in the average market the urgency over the five-day program is $\kappa M=2$, a moderate front-loading of the schedule. The impact level and risk aversion are kept fixed across horizons and regimes: they describe the market and the trader, not the program.
+
+\begin{table}[ht]\centering
+\caption{Calibrated parameters (base case)}\label{tab:calib}
+\begin{tabular}{lrrrr}\toprule
+ & Calm & Normal & Stressed & Crisis\\\midrule
+Annual volatility & 7.9\% & 14.7\% & 25.0\% & 61.9\%\\
+Per-step price volatility $s(z)$ & 0.139 & 0.257 & 0.436 & 1.082\\
+Temporary impact $\eta(z)$, $\beta=1$ & 10.27 & 19.02 & 32.34 & 80.21\\
+Stationary probability & 0.406 & 0.362 & 0.193 & 0.039\\\midrule
+\multicolumn{5}{l}{Program: $X=1$, $S_0=100$, $D=5$ days, $n=13$ steps per day, $M=65$}\\
+\multicolumn{5}{l}{Risk aversion $\lambda=0.169$ ($\kappa M=2$ in the average market); TWAP cost $\approx$ 39 bp}\\\bottomrule
+\end{tabular}
+\end{table}

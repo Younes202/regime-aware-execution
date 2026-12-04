@@ -1,0 +1,53 @@
+\section{Discussion}\label{sec:discussion}
+
+This section draws out what the results mean for practice, relates them to the literature, and discusses when learning-based execution could still add value.
+
+\subsection{What a trading desk should take away}
+
+The three research questions point to a single decision variable: the elasticity of market impact with respect to volatility, the exponent $\beta$ in \eqref{eq:beta}. It determines whether regime information is valuable (RQ1), it is the parameter whose misspecification hurts the regime-aware policy most (RQ3), and it is the one thing the RL agents could not learn from the information they were given. A desk considering regime-aware execution therefore faces a measurement problem before an optimisation problem.
+
+\paragraph{Measuring $\beta$.} Transaction-cost analysis (TCA) data contain what is needed. For each parent order $i$, a desk observes the realised impact $I_i$, the participation rate, and the volatility on the day of execution $\sigma_i$. Regressing $\ln I_i$ on $\ln\sigma_i$ and the log participation rate, with stock and time fixed effects, estimates the elasticity of impact to volatility; the square-root law predicts a coefficient near one. Because impact is noisy, a desk needs several hundred orders spread across calm and stressed periods for a precise estimate, which most institutional desks accumulate within a year.
+
+\paragraph{Shrinkage when $\beta$ is uncertain.} When the elasticity is not known precisely, a simple compromise is to interpolate between the classic and the regime-aware policies, selling the fraction $w\,f^{\mathrm{RAC}}_k(z)+(1-w)\,f^{\mathrm{AC}}_k$ with a weight $w\in[0,1]$. Table~\ref{tab:shrink} reports this rule in the key misspecified markets. With full weight on the regime-aware policy ($w=1$) the worst regret across these markets is 17.6\%, reached when the true $\beta$ is 2; with no weight ($w=0$, the classic policy) it is 9.8\%, reached when the true $\beta$ is 0. A weight of $w=0.25$ lowers the worst case to 7.9\%, below both pure policies, while keeping most of the benefit in the well-specified market and when regimes are misspecified. A weight of $w=0.5$ performs best when the model is right and in the regime-structure scenarios, at the price of a 9.1\% worst case. The weight can therefore be read as a dial for confidence in the estimated elasticity: a desk that has measured $\beta$ precisely can set $w$ close to one, and a desk that has not should keep it low.
+
+\begin{table}[ht]\centering
+\caption{Shrinkage between classic and regime-aware policies: regret versus the true-market oracle (\%)}\label{tab:shrink}
+\begin{tabular}{lrrrrr}\toprule
+True market & $w=0$ (AC) & $w=0.25$ & $w=0.5$ & $w=0.75$ & $w=1$ (RAC)\\\midrule
+Base (well specified) & 0.76 & 0.10 & -0.23 & -0.25 & 0.01\\
+Impact $\times0.5$ & 6.34 & 5.18 & 4.39 & 3.93 & 3.76\\
+Impact $\times2$ & 2.90 & 2.85 & 3.16 & 3.82 & 4.81\\
+Liquidity $\beta=0$ & 9.76 & 7.89 & 6.30 & 4.99 & 3.93\\
+Liquidity $\beta=2$ & 3.07 & 5.73 & 9.07 & 13.05 & 17.65\\
+Regimes shorter & 0.76 & 0.26 & 0.05 & 0.12 & 0.45\\
+True $K=5$ & 1.10 & 0.32 & -0.11 & -0.21 & -0.02\\
+\midrule
+Worst case & 9.76 & \textbf{7.89} & 9.07 & 13.05 & 17.65\\
+\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize 20,000 common paths per market; the regime-aware part uses the real-time filter.
+\end{table}
+
+\paragraph{When to switch it on.} Combining the results, regime-aware execution is most useful for large orders spread over several days, during or just before stressed periods, by desks whose impact grows roughly in proportion to volatility. It is least useful for small or intraday orders, where the regime is unlikely to change and impact is small, and for instruments whose liquidity collapses much faster than volatility rises.
+
+\subsection{Relation to the literature}
+
+The results are consistent with the theoretical literature on stochastic liquidity. \citet{almgren2012optimal} shows that the optimal trading rate responds to the joint dynamics of volatility and liquidity; Proposition~\ref{prop:kappa} and Section~\ref{sec:continuous} sharpen this into a statement about the dispersion of a single scalar, which is what makes the result testable with TCA data. Compared with \citet{li2023regime}, who also solve regime-switching execution, this paper estimates the regimes from data, uses them through a real-time filter rather than assuming they are observed, and quantifies the value of the information against a regime-blind benchmark.
+
+On the RL side, the finding that PPO approaches but does not beat the analytical policy in a well-specified market is in line with the common view in the literature that RL should be expected to add value over Almgren--Chriss mainly when the environment departs from the model's assumptions \citep[see the discussion in][]{hambly2023recent,rlreview2024}. The misspecification results qualify that view: departures that leave the agent's observations uninformative about the misspecified parameter do not favour RL, because the agent cannot condition on what it cannot see. Robust RL with explicit uncertainty sets \citep{robustrl2025elliptic} addresses the same issue through a worst-case objective; the shrinkage rule above is the analytical analogue and costs nothing to compute.
+
+\subsection{Where learning could still add value}
+
+The negative result for RL is specific to the information structure tested here. The agents observed time, inventory and the regime filter, exactly what the analytical policy uses. Three extensions could change the conclusion.
+
+\begin{enumerate}[leftmargin=*]
+\item \emph{Observing realised costs.} If the agent observed the slippage of its own child orders, it could infer the current impact level and, over a program, the elasticity $\beta$, and adapt online. This turns the problem into a Bayesian adaptive control problem, where the exploration value of trading is non-trivial and RL may genuinely outperform a fixed analytical rule.
+\item \emph{Richer state.} Intraday order-book features (spread, depth, order-flow imbalance) carry information about liquidity that daily regime features do not. An agent with this information could separate volatility from liquidity shocks within the day.
+\item \emph{Non-linear impact.} Under concave or transient impact the analytical solution is no longer available in closed form, and the comparison would be between RL and numerical dynamic programming rather than an exact benchmark.
+\end{enumerate}
+
+In each case the benchmark should be the best analytical or numerical policy that uses the same information, as in this paper, rather than TWAP or a constant-parameter Almgren--Chriss policy, which a regime-aware agent beats easily.
+
+\subsection{Model risk}
+
+The analysis also illustrates a general point about model risk in execution. Errors in the parameters that only scale the policy, such as volatility levels or regime persistence, are benign; errors in the parameter that determines how the policy reacts to the state are not. Governance of execution algorithms should therefore focus validation effort on the state-dependence of impact rather than on its average level, and should treat regime-aware logic as a feature to be switched on after validation rather than as a default.

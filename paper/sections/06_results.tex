@@ -1,0 +1,242 @@
+\section{Results}\label{sec:results}
+
+\subsection{RQ1: the value of regime information}
+
+\paragraph{Base case.} Table~\ref{tab:rq1base} compares the policies on 50,000 simulated five-day programs in the base calibration ($\beta=1$, no drift). TWAP has the lowest average shortfall but by far the highest dispersion, and its mean--variance objective is 12\% worse than that of the classic Almgren--Chriss policy (AC-uncond). Among the regime-dependent policies, the filtered regime-aware policy (RAC-filtered) improves the objective by 0.8\% and the oracle by 1.0\%. The gain comes almost entirely from lower risk: the difference in mean shortfall between RAC-filtered and AC-uncond is $-0.03$~bp and not significant ($t=-0.4$), while the standard deviation falls from 127.9 to 126.6~bp.
+
+\begin{table}[ht]\centering
+\caption{RQ1, base case: all paths (50,000 five-day programs, bp of notional)}\label{tab:rq1base}
+\begin{tabular}{lrrrrr}\toprule
+Policy & Mean IS & Std.\ IS & CVaR$_{95}$ & MV objective & Saving vs AC\\\midrule
+TWAP & 31.27 & 156.46 & 431.1 & 72.70 & $-12.02\%$\\
+AC-uncond & 37.22 & 127.89 & 375.2 & 64.90 & ---\\
+AC-start & 37.71 & 126.06 & 375.2 & 64.61 & $+0.46\%$\\
+RAC-filtered & 37.26 & 126.61 & 376.2 & 64.39 & $+0.79\%$\\
+RAC-oracle & 37.61 & 125.54 & 374.1 & 64.28 & $+0.95\%$\\\bottomrule
+\end{tabular}
+\end{table}
+
+The average hides a strong dependence on the starting regime (Table~\ref{tab:rq1regime}). In calm and normal starts all regime-aware policies gain 1--2\%, in stressed starts the policies are almost identical, and in crisis starts the regime-aware policy reduces the objective from 415.6 to 391.0~bp, a saving of 5.9\%. In a crisis the optimal policy front-loads the sale (Figure~\ref{fig:inventory}): it pays a higher expected impact (192 versus 149~bp) to cut the standard deviation of the shortfall from 397 to 343~bp. TWAP, which ignores risk, has the lowest mean cost in a crisis but a standard deviation of 489~bp, and its objective is 27\% worse than the classic policy.
+
+\begin{table}[ht]\centering
+\caption{RQ1, base case: mean--variance objective by starting regime (bp)}\label{tab:rq1regime}
+\begin{tabular}{lrrrrr}\toprule
+Start regime & TWAP & AC-uncond & AC-start & RAC-filtered & RAC-oracle\\\midrule
+Calm & 26.21 & 25.11 & 24.84 & 24.62 & 24.61\\
+Normal & 51.94 & 49.70 & 48.94 & 49.01 & 48.92\\
+Stressed & 115.84 & 101.91 & 101.90 & 102.30 & 101.73\\
+Crisis & 527.14 & 415.59 & 388.23 & 390.98 & 387.95\\\midrule
+All & 72.70 & 64.90 & 64.61 & 64.39 & 64.28\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.85\textwidth]{rq1_inventory.png}
+\caption{Optimal liquidation paths of the regime-aware policy when the regime stays fixed, compared with TWAP and the classic policy.}\label{fig:inventory}
+\end{figure}
+
+Two further observations matter. First, the filter is good enough: RAC-filtered captures about 90\% of the oracle's crisis gain, because the crisis regime produces large returns and wide intraday ranges that the filter recognises within a day. Second, AC-start, which only uses the regime at the start, is almost as good as the oracle. Regimes last 7--12 days on average, longer than the five-day program, so most programs end in the regime in which they started.
+
+Two caveats qualify the comparison between AC-start and RAC-filtered in crisis starts, where AC-start is slightly better (388.2 against 391.0~bp). First, AC-start is \emph{given} the true regime of the first day, which no trader knows; it is a partial-information oracle, not an implementable policy, and its realistic counterpart would compute its fixed urgency from the filter at the start, which is RAC-filtered on the first day. Second, the filter is updated once a day after the close. A program that starts on the first day of a crisis therefore trades all thirteen intervals of that day with the previous day's belief, and the regime-aware policy only accelerates from the second day. Because the crisis regime is persistent ($\hat P_{44}=0.918$), only about 8\% of crisis starts fall on the first day of an episode; in the others the crisis was already under way the day before. The rest of the gap comes from the filter's misclassification: about 14\% of crisis days are labelled stressed in real time (Table~\ref{tab:confusion}), and on those days the filtered policy trades too slowly. Both effects come from the information available to the filter, not from the regime-aware rule, and both would shrink with an intraday filter fed by high-frequency volatility, a natural extension.
+
+\paragraph{The exact objective.} The MV metric uses the total variance of shortfall across paths, which includes variance caused by random regime switches, while the dynamic programme and the PPO agents minimise the time-consistent criterion $J$ of \eqref{eq:objective}, a sum of conditional variances. Table~\ref{tab:J} therefore also reports the realised value of $J$, averaged over the same paths. On this criterion the oracle is a true lower bound: every policy has a positive regret against it, and the regime-aware gains are larger than on the MV metric (1.8\% instead of 0.8\% for RAC-filtered over all paths, 5.1\% in crisis starts). The main comparisons hold on both metrics: the regime-aware policies beat the classic one, and no PPO agent beats the analytical regime-aware policy. Two orderings do change. On $J$, AC-start is slightly ahead of RAC-filtered (it is given the true starting regime), and all three PPO agents beat the classic policy, whereas on the MV metric two of them do not. The MV metric penalises the extra variance from regime switches that the learned and filtered policies are not designed to control, so it is the more demanding yardstick; the conclusions of the paper are stated on it.
+
+\begin{table}[ht]\centering
+\caption{Exact time-consistent objective $J$ versus the MV metric, base case (50,000 common paths)}\label{tab:J}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}\toprule
+Policy & $\E[J]$ (bp) & Regret vs oracle & Saving vs AC, all & Saving vs AC, crisis & MV saving, all\\\midrule
+TWAP & 71.92 & 15.09\% & $-12.54\%$ & $-25.47\%$ & $-12.02\%$\\
+AC-uncond & 63.91 & 2.26\% & --- & --- & ---\\
+AC-start & 62.65 & 0.25\% & $+1.97\%$ & $+5.72\%$ & $+0.46\%$\\
+RAC-filtered & 62.76 & 0.42\% & $+1.80\%$ & $+5.12\%$ & $+0.79\%$\\
+RAC-oracle & 62.50 & 0.00\% & $+2.21\%$ & $+5.86\%$ & $+0.95\%$\\
+PPO, seed 0 & 63.27 & 1.23\% & $+1.01\%$ & $+4.52\%$ & $-0.81\%$\\
+PPO, seed 1 & 63.64 & 1.82\% & $+0.43\%$ & $+3.83\%$ & $-0.35\%$\\
+PPO, seed 2 & 63.14 & 1.03\% & $+1.21\%$ & $+4.75\%$ & $+0.52\%$\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Standard errors of $\E[J]$ are about 0.32~bp; differences between policies are measured on common paths and are much more precise (RAC-filtered minus oracle: $0.26$~bp, $t=27.9$).
+\end{table}
+
+\paragraph{Robustness.} Table~\ref{tab:rq1robust} varies the program length and the liquidity exponent $\beta$. The results line up with Proposition~\ref{prop:kappa}. When liquidity does not deteriorate in stress ($\beta=0$), urgency differs most across regimes and the regime-aware policy saves 8--13\% overall and 35--40\% in crisis starts. In the base case ($\beta=1$) the savings are 1--2\% overall and 6--9\% in crises, with confidence intervals well above zero. When impact scales with variance ($\beta=2$), urgency is almost equal across regimes and the crisis saving is indistinguishable from zero. Longer programs raise the value of regime information from five to ten days, as the regime is more likely to change during the program, and leave it roughly unchanged at twenty days.
+
+\begin{table}[ht]\centering
+\caption{RQ1 robustness: saving of RAC-filtered over AC-uncond (\% of MV objective), all paths / crisis starts, with 95\% bootstrap CIs for the base case}\label{tab:rq1robust}
+\small
+\begin{tabular}{lccc}\toprule
+Program length & $\beta=0$ & $\beta=1$ (base) & $\beta=2$\\\midrule
+5 days & 8.3 / 34.7 & 0.8 [0.3, 1.2] / 5.7 [4.0, 7.1] & 1.4 / 0.0\\
+10 days & 13.4 / 40.0 & 2.0 [1.3, 2.8] / 8.5 [6.7, 10.5] & 1.7 / $-0.1$\\
+20 days & 12.7 / 36.6 & 1.4 [0.7, 2.1] / 6.1 [3.6, 8.1] & 1.9 / 0.5\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize 30,000 paths per cell. With the regime-specific drift switched on (crisis mean $-41$~bp/day), the base-case saving rises to 3.6--12.3\% overall and 7.7--11.7\% in crises. With $K=3$ regimes the crisis saving is 1.5--2.7\%, with $K=5$ it is 7.3--9.7\%, and on QQQ it is 4.1--6.0\%; all CIs exclude zero.
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{rq1_robust_heatmap.png}
+\caption{Crisis-start saving of RAC-filtered over AC-uncond by program length and liquidity exponent, without (left) and with (right) regime-specific drift.}\label{fig:rq1heat}
+\end{figure}
+
+Two robustness results deserve comment. With a regime-specific drift, which the policies do not model, the regime-aware policy gains more because selling faster in a crisis also avoids the negative drift; the estimated savings are therefore conservative for a seller. With only three regimes the crisis regime is less extreme (it absorbs part of the stressed regime) and the gain shrinks, while with five regimes the extreme state is sharper and the gain grows.
+
+\paragraph{A direct test of Proposition~\ref{prop:kappa}.} The three values of $\beta$ in Table~\ref{tab:rq1robust} suggest that the value of regime information falls as $\beta$ rises. To test the mechanism directly, I vary $\beta$ on a fine grid from 0 to 2 in steps of 0.25 and record, for each value, the urgency dispersion $\max_z\kappa(z)/\min_z\kappa(z)$ and the saving of the regime-aware policies. Table~\ref{tab:kappagrid} and Figure~\ref{fig:kappa} show the result. The crisis saving falls monotonically from 33.5\% when urgency differs by a factor of 7.8 across regimes to zero when urgency is equal, and the oracle and filtered policies trace the same curve. The relation is convex: most of the value is lost by the time the dispersion ratio falls below about 2.5. In the base calibration ($\beta=1$), the urgency of the crisis regime is 2.8 times that of the calm regime, which places it on the steep part of the curve.
+
+The all-paths column is not monotonic, and the reason is instructive. Near $\beta=1.25$--$1.5$ the regime-aware policies are slightly worse than the classic policy overall (by about 0.3--0.5\%), while at $\beta=2$ they are better by 1.5\%, although at $\beta=2$ urgency is the same in every regime and the classic benchmark, built from the stationary averages, has that same urgency too. Two effects explain this. First, Proposition~\ref{prop:kappa} assumes that the regime does not change during the program. When it can change, the continuation term in \eqref{eq:c} matters: even with equal urgency, impact \emph{levels} differ across regimes, so a trader in a calm regime who may move into a costlier regime before the end of the program does better by trading slightly faster now (Section~\ref{sec:continuous}). This anticipation effect is what the regime-aware policy captures at $\beta=2$, and it is small in crisis starts, where the market is already in the costliest regime. Second, the dynamic programme minimises the time-consistent criterion \eqref{eq:objective}, while the evaluation uses the total variance of shortfall; where the regime-specific gains are small, this mismatch can leave the regime-aware policy marginally behind, which is what happens at intermediate $\beta$. The crisis-start column, where both effects are small relative to the urgency effect, is the cleaner test of Proposition~\ref{prop:kappa}.
+
+\begin{table}[ht]\centering
+\caption{Value of regime information as a function of urgency dispersion (5-day program, 30,000 paths per row)}\label{tab:kappagrid}
+\begin{tabular}{rrrr}\toprule
+$\beta$ & $\max\kappa/\min\kappa$ & RAC-filtered saving, crisis starts & RAC-filtered saving, all paths\\\midrule
+0.00 & 7.81 & 33.5\% [29.7, 36.5] & 8.24\%\\
+0.25 & 6.04 & 24.7\% [21.2, 27.6] & 5.99\%\\
+0.50 & 4.67 & 16.8\% [13.7, 19.3] & 3.91\%\\
+0.75 & 3.61 & 10.2\% [7.8, 12.3] & 2.08\%\\
+1.00 & 2.79 & 5.3\% [3.7, 6.9] & 0.65\%\\
+1.25 & 2.16 & 2.2\% [1.2, 3.2] & -0.27\%\\
+1.50 & 1.67 & 0.6\% [0.1, 1.1] & -0.54\%\\
+1.75 & 1.29 & 0.1\% [0.0, 0.1] & -0.01\%\\
+2.00 & 1.00 & 0.1\% [-0.2, 0.4] & 1.46\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{extra_kappa_dispersion.png}
+\caption{Saving of the regime-aware policies over classic Almgren--Chriss against the dispersion of urgency across regimes, with 95\% bootstrap intervals. Left: crisis starts; right: all paths.}\label{fig:kappa}
+\end{figure}
+
+\paragraph{Longer programs, regime by regime.} Table~\ref{tab:horizon} extends the per-regime comparison of Table~\ref{tab:rq1regime} to programs of ten and twenty days. TWAP becomes dramatically worse as the horizon grows, because it leaves inventory exposed for longer: in crisis starts its objective rises from 505 to 1,306~bp. The regime-aware policies gain in every starting regime except the stressed one, where the classic policy is already close to the right urgency. In crisis starts the gap between AC-start and RAC-filtered widens slightly with the horizon (from 3 to 8~bp at ten days), because the filter needs a day to recognise the crisis while AC-start is given the starting regime; the gap closes again at twenty days, when most of the trading happens after the crisis has been recognised or has ended.
+
+\begin{table}[ht]\centering
+\caption{Mean--variance objective by starting regime and program length (bp, base case, 40,000 paths per horizon)}\label{tab:horizon}
+\small
+\begin{tabular}{llrrrrr}\toprule
+Days & Start regime & TWAP & AC-uncond & AC-start & RAC-filtered & RAC-oracle\\\midrule
+5 & Calm & 25.9 & 24.9 & 24.6 & 24.4 & 24.4\\
+ & Normal & 53.7 & 50.7 & 50.2 & 50.2 & 50.2\\
+ & Stressed & 122.7 & 107.0 & 106.9 & 107.5 & 106.7\\
+ & Crisis & 504.5 & 401.3 & 378.4 & 381.7 & 377.9\\
+\midrule
+10 & Calm & 27.7 & 21.5 & 20.4 & 20.1 & 20.1\\
+ & Normal & 65.5 & 48.1 & 47.0 & 47.1 & 46.9\\
+ & Stressed & 175.9 & 104.8 & 104.7 & 105.2 & 104.0\\
+ & Crisis & 907.7 & 450.1 & 397.9 & 405.7 & 398.4\\
+\midrule
+20 & Calm & 54.8 & 22.4 & 21.6 & 21.1 & 21.0\\
+ & Normal & 118.6 & 48.1 & 47.2 & 47.2 & 46.9\\
+ & Stressed & 311.2 & 102.5 & 102.4 & 102.7 & 101.9\\
+ & Crisis & 1,305.7 & 421.0 & 385.4 & 388.8 & 385.5\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.75\textwidth]{rq1_shortfall_hist.png}
+\caption{Distribution of implementation shortfall over all paths, base case. TWAP has the lowest mean but the widest distribution; the regime-aware policy trims the right tail relative to the classic policy.}\label{fig:shorthist}
+\end{figure}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.7\textwidth]{rq1_horizon.png}
+\caption{Saving over classic Almgren--Chriss by program length, all paths, base case, with 95\% bootstrap intervals.}\label{fig:horizon}
+\end{figure}
+
+\paragraph{Economic magnitude.} The mean--variance objective is a risk-adjusted cost: it adds to the expected shortfall a penalty for its variance, so a saving in the objective is a saving in certainty-equivalent cost for a trader with the assumed risk aversion, not necessarily in average cash. To fix ideas, consider a \$100 million order of SPY executed over five days. In the base case, the objective of the classic policy is 64.9~bp on average and 415.6~bp when the program starts in a crisis. The regime-aware policy lowers these by 0.5~bp and 24.6~bp, a certainty-equivalent saving of about \$5{,}000 per order on an average day and about \$246{,}000 per order started in a crisis. In a crisis the saving comes from a lower risk of very bad outcomes, paid for by a higher expected impact: the regime-aware policy's mean shortfall is 192~bp against 149~bp for the classic policy, but its standard deviation is 343~bp instead of 397~bp. A desk that trades many such orders a year would see the crisis savings arrive in a few weeks per decade --- exactly the weeks in which execution losses are largest.
+
+\subsection{RQ2: reinforcement learning versus the exact solution}
+
+Figure~\ref{fig:learning} shows the training cost of the three PPO agents. It falls steeply during the first 400,000 steps and levels off at the level of the regime-aware benchmark after about 800,000 steps. An earlier run of 300,000 steps stopped before convergence and left the agents 3--7\% behind the benchmark; training length is a first-order choice in RL execution studies.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.85\textwidth]{rq2_learning_curves.png}
+\caption{PPO training cost (MV criterion, bp, rolling mean) for three seeds. Dashed: RAC-filtered evaluated on the test paths.}\label{fig:learning}
+\end{figure}
+
+\begin{table}[ht]\centering
+\caption{RQ2: PPO versus analytical policies (30,000 common test paths)}\label{tab:rq2}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}\toprule
+Policy & MV objective (bp) & Saving vs AC, all & Saving vs AC, crisis & vs RAC-filtered, all\\\midrule
+TWAP & 72.41 & $-12.16\%$ & $-27.66\%$ & \\
+AC-uncond & 64.57 & --- & --- & \\
+RAC-filtered & 64.06 & $+0.78\%$ & $+5.70\%$ & --- \\
+RAC-oracle & 63.99 & $+0.90\%$ & $+6.50\%$ & \\
+PPO, seed 0 & 65.18 & $-0.94\%$ & $+5.09\%$ & $-1.74\%$ [$-1.96$, $-1.55$]\\
+PPO, seed 1 & 64.86 & $-0.46\%$ & $+4.49\%$ & $-1.25\%$ [$-1.45$, $-1.06$]\\
+PPO, seed 2 & 64.22 & $+0.54\%$ & $+5.19\%$ & $-0.24\%$ [$-0.39$, $-0.09$]\\\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:rq2} reports the evaluation. All three agents learn a regime-dependent schedule: they beat TWAP by a wide margin and, in crisis starts, improve on the classic policy by 4.5--5.2\%, close to the 5.7\% of the analytical regime-aware policy. None of them beats the analytical policy: the paired differences are negative and significant overall for all seeds, by 0.2--1.7\%, and in crisis starts by 0.5--1.3\%. The seeds also differ from each other by more than the gap between the best agent and the benchmark. Two agents are slightly worse than the classic policy overall, because small inefficiencies in calm and normal regimes, which are the majority of paths, outweigh their crisis gains.
+
+\paragraph{What did the agent learn?} Figure~\ref{fig:ppomap} opens the black box. For each regime, it fixes the regime at the start and keeps it known throughout, and plots the inventory path implied by the best PPO agent next to the exact regime-aware path. In the calm, normal and stressed regimes the two are almost indistinguishable: the agent has learned the Almgren--Chriss shape and the right urgency for each regime from rewards alone. In the crisis regime the agent front-loads less than the optimum, holding 3.3, 4.5 and 3.0 percentage points more inventory at the end of the first, second and third days. This under-reaction in the rarest regime, which accounts for about 4\% of training episodes, explains most of the gap in the crisis rows of Table~\ref{tab:rq2}: the agent sees few crisis episodes during training and its policy is pulled towards the behaviour that is optimal in the common regimes. Figure~\ref{fig:rq2inv} shows the same pattern in the average inventory across all test paths.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{extra_ppo_policy_map.png}
+\caption{Inventory paths when the regime is known and fixed: exact regime-aware policy (solid) and PPO seed 2 (dashed).}\label{fig:ppomap}
+\end{figure}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.8\textwidth]{rq2_inventory.png}
+\caption{Average inventory across test paths: PPO agents and analytical policies.}\label{fig:rq2inv}
+\end{figure}
+
+The result is what theory predicts for a well-specified model. The analytical policy is the exact minimiser of the same objective under the true dynamics, so a function approximator trained by stochastic gradient methods can at best approach it. What RL achieves is to discover the regime-dependent structure of the optimum without being told the model, from about a million simulated steps. When the model is known and correct, the analytical solution is cheaper, exact and stable. The interesting question is therefore whether RL's independence from the model pays off when the model is wrong, which is the subject of RQ3.
+
+\subsection{RQ3: robustness to model misspecification}
+
+Table~\ref{tab:rq3} reports the regret of each policy, that is, the percentage by which its mean--variance objective exceeds that of an oracle that knows the true market and the true regime, in the base market and in ten misspecified markets (20,000 common paths each). PPO results are averaged over seeds; Table~\ref{tab:rq3pair} gives the paired comparison of each agent with RAC-filtered.
+
+\begin{table}[ht]\centering
+\caption{RQ3: regret versus the true-market oracle (\% of MV objective, lower is better)}\label{tab:rq3}
+\begin{tabular}{lrrrrr}\toprule
+True market & TWAP & AC-uncond & RAC-filtered & PPO-base & PPO-robust\\\midrule
+Base (well specified) & 13.29 & 0.76 & \textbf{0.01} & 1.04 & 1.11\\\midrule
+Impact $\times0.5$ & 32.49 & 6.34 & \textbf{3.76} & 4.85 & 5.49\\
+Impact $\times2$ & 4.11 & \textbf{2.90} & 4.81 & 5.97 & 5.69\\
+Liquidity $\beta=0$ & 20.59 & 9.76 & 3.93 & 4.61 & \textbf{3.69}\\
+Liquidity $\beta=2$ & 6.87 & \textbf{3.07} & 17.65 & 20.13 & 21.44\\
+Regimes shorter & 13.33 & 0.76 & \textbf{0.45} & 1.57 & 1.89\\
+Regimes longer & 14.31 & 1.40 & \textbf{0.00} & 0.94 & 0.87\\
+Volatility $\times0.8$ & 7.34 & 1.83 & \textbf{1.21} & 2.24 & 1.93\\
+Volatility $\times1.2$ & 20.55 & 1.63 & \textbf{$-0.08$} & 0.89 & 1.22\\
+True $K=3$ & 13.49 & 1.01 & \textbf{0.83} & 1.93 & 2.08\\
+True $K=5$ & 13.79 & 1.10 & \textbf{$-0.02$} & 0.92 & 0.90\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize PPO-base: three agents trained on the estimated market (RQ2). PPO-robust: two agents trained with domain randomisation over impact level, liquidity exponent, persistence and volatility. Values slightly below zero are possible because the oracle minimises the time-consistent criterion \eqref{eq:objective}, a sum of conditional variances, while the evaluation metric uses the total variance of shortfall across paths, which also contains the variance due to random regime switches; differences of a few tenths of a percentage point are within this gap and Monte Carlo error.
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=0.9\textwidth]{rq3_regret_heatmap.png}
+\caption{Regret versus the true-market oracle by scenario and policy (\%, capped at 40 for the colour scale).}\label{fig:rq3heat}
+\end{figure}
+
+Three patterns emerge.
+
+\paragraph{Misspecifying the regime structure is harmless.} When regimes last half or twice as long as estimated, when volatility is 20\% lower or higher in every regime, or when the true market has three or five regimes instead of four, the regime-aware policy keeps a regret below 1.3\% and remains the best policy. The reason is that these errors leave the ranking of regimes by urgency intact: the filter still recognises a crisis as a crisis, and the policy still sells faster in it. Errors in persistence matter little because the five-day program is shorter than the typical regime.
+
+\paragraph{Misspecifying the link between volatility and liquidity is dangerous.} The largest regrets in the table come from the liquidity exponent $\beta$. If the true $\beta$ is 2 --- impact grows with variance, so the true urgency is the same in every regime --- the regime-aware policy front-loads the sale in a crisis exactly when trading is most expensive, and its regret jumps to 17.6\%, against 3.1\% for the classic policy that ignores regimes. The opposite error ($\beta=0$ true, liquidity does not deteriorate) hurts the classic policy (9.8\%) much more than the regime-aware ones (3.7--4.6\%). Proposition~\ref{prop:kappa} explains the asymmetry: the value of regime information, and therefore the cost of acting on it wrongly, depends on urgency dispersion, which is set by $\beta$. Errors in the impact level have a milder, two-sided effect: with impact half as large as assumed the regime-aware policy is best, with impact twice as large the classic policy is best, because a regime-aware policy amplifies an impact error in the regimes where it trades fastest.
+
+\paragraph{RL does not provide systematic robustness.} PPO-base agents trained on the estimated market inherit its errors: their regret is close to that of RAC-filtered in every scenario, slightly higher in most, and they suffer just as much when $\beta=2$. Domain randomisation, which exposes the agents to $\beta\in[0,2]$, impact levels in $[0.5,2]$ and different persistences during training, does not fix this on average. The robust agents beat RAC-filtered in a few scenarios, but by small and seed-dependent margins (Table~\ref{tab:rq3pair}), and in the $\beta=2$ market one robust agent improves on RAC-filtered by 3.7\% while the other loses 10.2\%. Without information about which market it is in, a randomised agent can only learn a compromise policy; with the same observations as the analytical policy, it has no way to detect $\beta$ from the data it sees.
+
+\begin{table}[ht]\centering
+\caption{RQ3: saving of each PPO agent over RAC-filtered (\%, positive = PPO better)}\label{tab:rq3pair}
+\small
+\begin{tabular}{lrrrrr}\toprule
+True market & Base s0 & Base s1 & Base s2 & Robust s0 & Robust s1\\\midrule
+Base & $-1.61$ & $-1.23$ & $-0.23$ & $-0.25$ & $-1.96$\\
+Impact $\times0.5$ & $+1.05$ & $-3.48$ & $-0.74$ & $-2.24$ & $-1.09$\\
+Impact $\times2$ & $-4.58$ & $+0.71$ & $+0.54$ & $+1.78$ & $-3.48$\\
+Liquidity $\beta=0$ & $-0.27$ & $-0.61$ & $-1.06$ & $-0.54$ & $+1.01$\\
+Liquidity $\beta=2$ & $-9.35$ & $-0.76$ & $+3.78$ & $+3.70$ & $-10.15$\\
+Regimes shorter & $-1.42$ & $-1.57$ & $-0.35$ & $-0.54$ & $-2.33$\\
+Regimes longer & $-1.53$ & $-0.97$ & $-0.31$ & $-0.17$ & $-1.56$\\
+Volatility $\times0.8$ & $-2.53$ & $-0.35$ & $-0.19$ & $+0.53$ & $-1.95$\\
+Volatility $\times1.2$ & $-0.60$ & $-1.95$ & $-0.36$ & $-1.02$ & $-1.58$\\
+True $K=3$ & $-1.54$ & $-1.58$ & $-0.15$ & $-0.24$ & $-2.23$\\
+True $K=5$ & $-1.57$ & $-0.98$ & $-0.27$ & $-0.12$ & $-1.71$\\
+\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Paired bootstrap over 20,000 common paths; the 95\% intervals are listed in \texttt{results/rq3\_pairwise.csv}. Differences above about 0.5 percentage points are significant at 5\%.
+\end{table}
+
+\paragraph{Implications.} The analytical regime-aware policy is not only optimal when the model is right; it is also the most robust policy to errors in the regime structure itself. Its weak point is a single structural parameter, the elasticity of impact to volatility. A desk that adopts regime-aware execution should therefore estimate how its own impact costs scale with volatility before switching it on, and, if that elasticity is uncertain, shrink the regime-dependent urgency towards the classic policy. Reinforcement learning, at least in the form tested here, does not remove the need for this step.

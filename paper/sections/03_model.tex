@@ -1,0 +1,114 @@
+\section{Model}\label{sec:model}
+
+This section sets up the execution problem with regime-switching volatility and liquidity, derives the optimal policy, and characterises when knowing the regime changes the policy.
+
+\subsection{Setting}
+
+A trader must sell $X$ shares over $D$ trading days, each split into $n$ trading intervals, for a total of $M=Dn$ steps $k=0,\dots,M-1$. In the application $D=5$ and $n=13$ half-hour intervals per 6.5-hour session, so $M=65$. Let $x_k$ denote the inventory at the start of step $k$, with $x_0=X$, and $n_k$ the number of shares sold during step $k$, so $x_{k+1}=x_k-n_k$ and the program must end flat, $x_M=0$.
+
+\begin{assumption}[Regimes]\label{ass:regime}
+The market is in one of $K$ regimes $Z_k\in\{1,\dots,K\}$. The regime is constant within a trading day and switches between days according to a Markov chain with daily transition matrix $P$. Define $\Pi_k=P$ if step $k+1$ starts a new day and $\Pi_k=I$ otherwise.
+\end{assumption}
+
+\begin{assumption}[Prices and impact]\label{ass:price}
+The unaffected mid-price follows $S_{k+1}=S_k+s(Z_k)\,\varepsilon_{k+1}-\gamma n_k$, with $\varepsilon_k$ i.i.d.\ standard normal, $s(z)>0$ the per-step price volatility in regime $z$, and $\gamma\ge 0$ a permanent impact coefficient. Shares sold at step $k$ are executed at $\tilde S_k=S_k-\eta(Z_k)\,n_k$, where $\eta(z)>0$ is the temporary impact coefficient in regime $z$.
+\end{assumption}
+
+The implementation shortfall of the program is the difference between the paper value $XS_0$ and the cash received,
+\begin{equation}
+\mathrm{IS}=XS_0-\sum_{k=0}^{M-1} n_k\tilde S_k
+=\sum_{k} \eta(Z_k)n_k^2+\frac{\gamma}{2}\Big(X^2-\sum_k n_k^2\Big)-\sum_{k} s(Z_k)\varepsilon_{k+1}x_{k+1},
+\end{equation}
+where the permanent-impact term follows from summation by parts. Under linear permanent impact the term $\gamma X^2/2$ does not depend on the strategy, and the $\gamma\sum n_k^2$ correction is small relative to temporary impact; following common practice I set $\gamma=0$ in the main analysis.
+
+\subsection{Objective}
+
+The trader minimises a mean--variance criterion. With constant parameters, Almgren and Chriss minimise $\E[\mathrm{IS}]+\lambda\Var[\mathrm{IS}]$, where the variance of the price-risk term is $\sum_k s^2 x_{k+1}^2$. With random regimes the variance of $\mathrm{IS}$ also contains a term from the randomness of future impact costs, which makes the problem time-inconsistent. I follow \citet{almgren2012optimal} and use the time-consistent criterion that adds up the conditional variances step by step:
+\begin{equation}\label{eq:objective}
+J=\E\Big[\sum_{k=0}^{M-1}\Big(\eta(Z_k)\,n_k^2+\lambda\, s(Z_k)^2\,x_{k+1}^2\Big)\Big].
+\end{equation}
+With a single regime, \eqref{eq:objective} coincides with the classic Almgren--Chriss objective. The same criterion is used as the reward of the RL agent (Section~\ref{sec:methods}), so that all methods target the same quantity.
+
+\subsection{The regime-switching solution}
+
+\begin{proposition}[Regime-aware policy]\label{prop:riccati}
+Under Assumptions~\ref{ass:regime}--\ref{ass:price} with $\gamma=0$ and an observed regime, the value function of problem \eqref{eq:objective} is $V_k(x,z)=A_k(z)\,x^2$ with
+\begin{align}
+A_{M-1}(z)&=\eta(z),\\
+c_k(z)&=\lambda s(z)^2+\sum_{z'}\Pi_k(z,z')A_{k+1}(z'),\label{eq:c}\\
+A_k(z)&=\frac{\eta(z)\,c_k(z)}{\eta(z)+c_k(z)},\qquad k=M-2,\dots,0,
+\end{align}
+and the optimal sale at step $k<M-1$ is the fraction
+\begin{equation}\label{eq:fraction}
+n_k^*=f_k(z)\,x_k,\qquad f_k(z)=\frac{c_k(z)}{\eta(z)+c_k(z)},
+\end{equation}
+of the current inventory; at the last step the remaining inventory is sold.
+\end{proposition}
+
+\begin{proof}
+At the last step the trader must sell $x$, at cost $\eta(z)x^2$, so $V_{M-1}(x,z)=\eta(z)x^2$. Suppose $V_{k+1}(x,z')=A_{k+1}(z')x^2$. At step $k$ in regime $z$ with inventory $x$, selling $n$ leaves $y=x-n$ and costs
+\[
+\eta(z)n^2+\lambda s(z)^2y^2+\E\big[A_{k+1}(Z_{k+1})\mid Z_k=z\big]y^2=\eta(z)(x-y)^2+c_k(z)\,y^2 .
+\]
+This is a strictly convex quadratic in $y$, minimised at $y^*=\eta(z)x/(\eta(z)+c_k(z))$, which gives $n^*=x\,c_k(z)/(\eta(z)+c_k(z))$ and the minimum value $\eta(z)c_k(z)x^2/(\eta(z)+c_k(z))$. Induction completes the proof.
+\end{proof}
+
+The recursion is a scalar Riccati equation for each regime, coupled through the expected continuation value at day boundaries. It costs $O(MK^2)$ operations, which is negligible.
+
+\begin{remark}[Classic Almgren--Chriss]\label{rem:ac}
+With $K=1$, the recursion gives $x_k=X\sinh(\kappa(M-k))/\sinh(\kappa M)$ with $\cosh\kappa-1=\lambda s^2/(2\eta)$, the discrete Almgren--Chriss solution. This identity is verified numerically to $10^{-9}$ in the code's unit tests.
+\end{remark}
+
+\subsection{When does the regime matter?}
+
+Proposition~\ref{prop:riccati} shows that the policy depends on $z$ only through $\eta(z)$ and $s(z)$. Dividing \eqref{eq:c} by $\eta(z)$ makes the relevant quantity explicit.
+
+\begin{proposition}[Urgency dispersion]\label{prop:kappa}
+Define the per-regime urgency $\kappa(z)^2=\lambda s(z)^2/\eta(z)$. If the regime does not change before the end of the program ($\Pi_k=I$ for all $k$), the optimal fraction $f_k(z)$ depends on $z$ only through $\kappa(z)$. In particular, if $\kappa(z)$ is the same in all regimes, the regime-aware policy coincides with the classic policy, and knowing the regime has no value for the trading decision.
+\end{proposition}
+
+\begin{proof}
+With $\Pi_k=I$ the recursion for regime $z$ is self-contained. Write $a_k(z)=A_k(z)/\eta(z)$. Then $a_{M-1}=1$, $c_k(z)/\eta(z)=\kappa(z)^2+a_{k+1}(z)$, $a_k(z)=(\kappa(z)^2+a_{k+1}(z))/(1+\kappa(z)^2+a_{k+1}(z))$ and $f_k(z)=(\kappa(z)^2+a_{k+1}(z))/(1+\kappa(z)^2+a_{k+1}(z))$. All quantities depend on $z$ only through $\kappa(z)$.
+\end{proof}
+
+When regimes can switch during the program, the continuation term mixes the values of future regimes and the fractions differ slightly across regimes even with equal urgency, but the effect is of the order of the switching probability over the horizon, which is small when regimes are persistent. The proposition gives an economic reading of the empirical results in Section~\ref{sec:results}. Under the square-root law, impact scales with volatility, $\eta(z)\propto\sigma(z)$, so $\kappa(z)^2\propto\sigma(z)$: urgency rises with volatility, and the regime matters. If liquidity does not deteriorate in stress, $\eta$ is constant and $\kappa(z)\propto\sigma(z)$, so urgency differs strongly across regimes and the value of regime information is large. If impact scales with variance, $\eta(z)\propto\sigma(z)^2$, urgency is constant, and regime information is worthless. I parametrise these cases as
+\begin{equation}\label{eq:beta}
+\eta(z)=\eta_0\Big(\frac{\sigma(z)}{\bar\sigma}\Big)^{\beta},\qquad \beta\in\{0,1,2\},
+\end{equation}
+with $\beta=1$ as the base case.
+
+\subsection{Continuous-time limit}\label{sec:continuous}
+
+The discrete recursion has a continuous-time counterpart that makes the structure of the solution transparent. Let inventory follow $dx_t=-v_t\,dt$, with trading rate $v_t$, and let $Z_t$ be a continuous-time Markov chain with generator $Q=(q_{zz'})$. Temporary impact costs $\eta(Z_t)v_t^2\,dt$ and the risk penalty is $\lambda\sigma(Z_t)^2x_t^2\,dt$. The value function $V(t,x,z)$ satisfies the coupled Hamilton--Jacobi--Bellman equations
+\begin{equation}
+0=\partial_tV(t,x,z)+\min_{v}\Big\{\eta(z)v^2-v\,\partial_xV(t,x,z)\Big\}+\lambda\sigma(z)^2x^2+\sum_{z'\neq z}q_{zz'}\big(V(t,x,z')-V(t,x,z)\big),
+\end{equation}
+with the liquidation constraint $x_T=0$. Trying $V(t,x,z)=A(t,z)\,x^2$, the minimiser is $v^*=A(t,z)\,x/\eta(z)$, and $A$ solves the system of Riccati equations
+\begin{equation}\label{eq:riccati_ct}
+\partial_tA(t,z)=\frac{A(t,z)^2}{\eta(z)}-\lambda\sigma(z)^2-\sum_{z'\neq z}q_{zz'}\big(A(t,z')-A(t,z)\big),\qquad A(t,z)\to\infty\ \text{as}\ t\to T.
+\end{equation}
+The optimal trading rate is proportional to inventory, $v^*_t=\big(A(t,Z_t)/\eta(Z_t)\big)x_t$, exactly as in the discrete solution.
+
+\paragraph{One regime.} With $K=1$, \eqref{eq:riccati_ct} has the solution $A(t)=\sqrt{\lambda\sigma^2\eta}\,\coth\big(\kappa(T-t)\big)$ with $\kappa=\sqrt{\lambda\sigma^2/\eta}$, so that $v^*/x=\kappa\coth(\kappa(T-t))$ and $x_t=X\sinh(\kappa(T-t))/\sinh(\kappa T)$: the continuous-time Almgren--Chriss trajectory.
+
+\paragraph{Persistent regimes.} When switching is slow relative to the horizon ($q_{zz'}T\ll1$), the coupling term is small and each regime approximately follows its own Almgren--Chriss solution with urgency $\kappa(z)$. A first-order expansion in the switching intensities shows that the correction to $A(t,z)$ is proportional to $\sum_{z'}q_{zz'}\big(A_0(t,z')-A_0(t,z)\big)$, where $A_0$ is the uncoupled solution: a regime that is likely to switch into a more liquid state trades slightly more slowly, because it expects cheaper liquidity ahead, and conversely. This is the continuous-time version of Proposition~\ref{prop:kappa}: to leading order, the regime enters the policy only through $\kappa(z)$, and the coupling corrections are of the order of the switching rate times the horizon.
+
+\paragraph{Fast regimes.} In the opposite limit, when switching is much faster than the horizon, the chain averages out and the policy converges to the Almgren--Chriss solution with averaged coefficients $\bar\eta$ and $\overline{\sigma^2}$. Regime information then has no value either, because the regime observed today says little about the regime in which most of the trading will happen. Value arises in the intermediate case of persistent but not permanent regimes, which is what the data show: expected durations of one to two and a half weeks, against a five- to twenty-day program.
+
+\subsection{Partial information: using the filter}
+
+In practice the regime is not observed. The trader observes daily features $O_t$ (return and range-based volatility) whose distribution depends on the regime, and updates the filtered probabilities $p_t(z)=\Pr(Z_t=z\mid O_1,\dots,O_t)$ by the forward recursion
+\begin{equation}\label{eq:filter}
+p_t(z)\propto \phi(O_t;\mu_z,\Sigma_z)\sum_{z'}p_{t-1}(z')P(z',z),
+\end{equation}
+where $\phi$ is the Gaussian density of the HMM emission. The exact partial-information problem has the filter as an infinite-dimensional state; I use the certainty-equivalent rule that sells the probability-weighted fraction,
+\begin{equation}\label{eq:filtered}
+n_k=x_k\sum_z p_t(z)\,f_k(z),
+\end{equation}
+which I call the \emph{filtered regime-aware policy} (RAC-filtered). Its performance relative to the policy that observes the true regime (RAC-oracle) measures the cost of not knowing the regime exactly.
+
+Two remarks justify this choice. First, because the value function is quadratic in inventory for every regime, the exact partial-information value function remains quadratic in $x$, with a coefficient that is a function of the filter $p$, $V_k(x,p)=\mathcal A_k(p)x^2$; the certainty-equivalent rule replaces the optimal fraction $f_k(p)$ by the linear interpolation $\sum_zp(z)f_k(z)$. The two coincide at the vertices of the simplex, where the regime is known, and differ only when the filter is uncertain. Section~\ref{sec:results} shows that the filter is close to a vertex on most days, so the approximation error is small. Where it can matter is on the first one or two days after a regime change, when the filter moves across the simplex and the interpolated fraction may differ from the belief-optimal one. The RL agent provides an independent check on this: it observes $p$ and its network can represent non-linear functions of the filter, so it could learn a better response to intermediate beliefs if one existed, yet it does not outperform the certainty-equivalent rule in any of the experiments (Section~\ref{sec:results}). Second, the filter is updated once per day, after the close, because the emission model is specified on daily features. Intraday updates from high-frequency data would sharpen the filter within the first day of a crisis and are left for future work.
+
+\subsection{Permanent impact and drift}
+
+Two simplifications deserve comment. With linear permanent impact $\gamma$, the expected cost contains the strategy-independent term $\gamma X^2/2$ and a correction $-\tfrac{\gamma}{2}\sum_kn_k^2$ that slightly rewards concentrating trades. Permanent impact is not identified by the daily data used here, and the empirical literature finds it to be a fraction of temporary impact for metaorders of this size \citep{bouchaud2018trades}; I therefore set $\gamma=0$. The common term $\gamma X^2/2$ affects all policies equally, and the correction term is of relative size $\gamma/(2\eta)$ compared with temporary impact, so it matters only if permanent impact is a large fraction of temporary impact. A regime-specific drift $\mu(z)$ adds a linear term $-\mu(z)x_{k+1}$ to the per-step cost for a seller, so the value function becomes $A_k(z)x^2+B_k(z)x$ and the policy acquires a constant shift that sells faster in regimes with negative drift. The policies in this paper ignore drift, as is standard in execution, and the robustness checks in Section~\ref{sec:results} evaluate them in markets with the estimated regime drifts; because the crisis drift is negative, ignoring it makes the reported gains of regime-aware selling conservative.

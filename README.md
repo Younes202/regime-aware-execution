@@ -1,0 +1,73 @@
+# Regime-Aware Optimal Execution
+
+Code, results and paper for **"Regime-Aware Optimal Execution: Stochastic Control Benchmarks versus Reinforcement Learning under Model Misspecification"** (Younes Sghyer, working paper, December 2026).
+
+📄 Paper: [`paper/Sghyer_2026_Regime_Aware_Optimal_Execution.pdf`](paper/Sghyer_2026_Regime_Aware_Optimal_Execution.pdf)
+
+## What the paper does
+
+A trader liquidates a large position over several days in a market whose volatility and liquidity switch between regimes. The paper
+
+1. estimates four market regimes (calm, normal, stressed, crisis) with a Gaussian hidden Markov model on 22 years of daily S&P 500 (SPY) data;
+2. solves the regime-switching discrete Almgren–Chriss problem exactly (quadratic value function, backward Riccati recursion per regime) and uses it through a real-time HMM filter;
+3. compares it on common random numbers with classic Almgren–Chriss, TWAP and PPO reinforcement-learning agents;
+4. stress-tests every policy in ten misspecified markets.
+
+**Main findings**
+
+- The value of regime information is governed by the dispersion of the optimal urgency κ(z) = √(λσ(z)²/η(z)) across regimes: about 1–2% of the mean–variance objective on average, 6–9% when a program starts in a crisis (base case), up to 35–40% if liquidity does not deteriorate with volatility, and zero if impact scales with variance.
+- With a correctly specified model, PPO learns a schedule within 0.2–1.7% of the analytical optimum but never beats it.
+- The regime-aware policy is robust to errors in the regime structure (persistence, volatility level, number of regimes) but fragile to a wrong elasticity of impact to volatility; RL, including domain-randomised agents, does not remove this fragility. A shrinkage rule between the classic and regime-aware policies minimises worst-case regret.
+
+## Repository layout
+
+```
+code/rae/            library: data, HMM regimes, execution models + simulator, Gymnasium env, RQ helpers
+code/experiments/    one script per experiment (step1 ... step9), each writes results/*.csv and figures/*.png
+code/tests/          unit tests (regime-aware recursion reproduces closed-form Almgren-Chriss to 1e-9)
+results/             all result tables (CSV/JSON)
+figures/             all figures used in the paper
+models/              trained PPO agents (Stable-Baselines3 .zip)
+paper/               LaTeX source (main.tex, sections/, references.bib) and the compiled PDF
+RESULTS_LOG.md       chronological log of every experiment and its numbers
+```
+
+## Reproducing the results
+
+```bash
+python -m venv .venv            # Python 3.12 recommended
+.venv/Scripts/activate          # Windows (source .venv/bin/activate on Linux/macOS)
+pip install -r requirements.txt
+# for PyTorch CPU: pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+python code/tests/test_execution.py
+python code/experiments/step1_regimes.py          # downloads SPY/QQQ daily data on first run
+python code/experiments/step2_rq1.py
+python code/experiments/step3_rq1_robust.py
+python code/experiments/step4_rq2_rl.py 1500000 3 # ~10 min per seed on a laptop CPU
+python code/experiments/step5_rq3_train_robust.py 2000000 5
+python code/experiments/step6_rq3_eval.py
+python code/experiments/step7_extras.py
+python code/experiments/step8_descriptives.py
+python code/experiments/step9_referee.py
+```
+
+**Data.** Daily SPY and QQQ prices (2005-01-01 to 2026-11-30) come from Yahoo Finance and are not redistributed here. `rae.data.load_daily` downloads them with `yfinance`; if that fails, save the JSON returned by `https://query1.finance.yahoo.com/v8/finance/chart/SPY?period1=1104537600&period2=1796083200&interval=1d&events=div,split` as `code/data/SPY_chart.json` (same for QQQ) and the loader will read it.
+
+**Paper.** Build with any LaTeX distribution, e.g. [Tectonic](https://tectonic-typesetting.github.io): `cd paper && tectonic -X compile main.tex`.
+
+## Citation
+
+```
+@misc{sghyer2026regime,
+  author = {Sghyer, Younes},
+  title  = {Regime-Aware Optimal Execution: Stochastic Control Benchmarks versus Reinforcement Learning under Model Misspecification},
+  year   = {2026},
+  note   = {Working paper},
+  url    = {https://github.com/Younes202/regime-aware-execution}
+}
+```
+
+## License
+
+Code: MIT (see `LICENSE`). Paper: © 2026 Younes Sghyer.
