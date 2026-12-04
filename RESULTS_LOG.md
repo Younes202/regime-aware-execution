@@ -103,3 +103,9 @@ Regret vs true-market oracle (%), PPO averaged over seeds:
 
 Answer to RQ3: RAC-filtered is robust to regime-structure errors (persistence, vol level, number of regimes: regret < 1.3%) and best in 8/11; its weak point is the impact-volatility elasticity beta (true beta=2 → 17.6% regret vs 3.1% for classic AC). PPO (base or domain-randomised) inherits the weakness and gives no systematic robustness gain; robust seeds disagree (beta2: +3.7% vs −10.2% vs RAC).
 Note: the first robust-training run was wrongly believed dead and restarted; the duplicate was stopped, models come from the original run (09:20 start).
+
+## 4 Dec 2026: Review response (external AI referee report)
+- Exact objective J reported next to MV (results/ref_J_base.csv): oracle is a true lower bound; RAC-filtered saves 1.8% on J (0.8% on MV), 5.1% in crisis starts; no PPO agent beats RAC-filtered on either metric.
+- Out-of-sample HMM (results/ref_oos_*.csv): parameters estimated on 2005-2015, filter run on 2016-2026: 81% agreement with the full-sample filter; COVID detected after 3 days (1 with full-sample parameters), Apr 2025 after 1 day (same).
+- BIC up to K=6 (results/ref_bic.csv): still falling (-31,106 at K=5, -31,206 at K=6), gains shrink to ~95-100 per state.
+- Robust PPO with 5 seeds (seeds 2-4 added): beta=2 market median regret 13.3% (range 10.6-30.6%) vs RAC-filtered 17.6%, 3 of 5 agents significantly better there; over all 11 markets 8 of 55 agent-market comparisons significantly better than RAC-filtered, 42 significantly worse (results/rq3_robust_5seeds_summary.csv). Conclusion revised: domain randomisation helps partly and unreliably in the beta=2 market only.

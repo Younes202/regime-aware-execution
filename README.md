@@ -17,7 +17,7 @@ A trader liquidates a large position over several days in a market whose volatil
 
 - The value of regime information is governed by the dispersion of the optimal urgency κ(z) = √(λσ(z)²/η(z)) across regimes: about 1–2% of the mean–variance objective on average, 6–9% when a program starts in a crisis (base case), up to 35–40% if liquidity does not deteriorate with volatility, and zero if impact scales with variance.
 - With a correctly specified model, PPO learns a schedule within 0.2–1.7% of the analytical optimum but never beats it.
-- The regime-aware policy is robust to errors in the regime structure (persistence, volatility level, number of regimes) but fragile to a wrong elasticity of impact to volatility; RL, including domain-randomised agents, does not remove this fragility. A shrinkage rule between the classic and regime-aware policies minimises worst-case regret.
+- The regime-aware policy is robust to errors in the regime structure (persistence, volatility level, number of regimes) but fragile to a wrong elasticity of impact to volatility. Domain-randomised PPO agents reduce this fragility only partly and unreliably (median regret 13.3%, range 10.6–30.6% over five seeds, vs 17.6% for the regime-aware policy) and lose to it in 42 of 55 agent–market comparisons. A shrinkage rule between the classic and regime-aware policies controls the worst case better (7.9% worst-case regret).
 
 ## Repository layout
 

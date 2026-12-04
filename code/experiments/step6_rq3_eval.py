@@ -39,7 +39,7 @@ sig_bar = float(np.sqrt(np.sum(_stationary(hmm.transmat) * sig_d ** 2)))
 base_pols = policies_for(mkt, prog, pi, em)
 pols = {k: base_pols[k] for k in ("TWAP", "AC-uncond", "RAC-filtered")}
 for name, pattern in (("PPO-base", "ppo_seed{}"), ("PPO-robust", "ppo_robust_seed{}")):
-    for s in range(3):
+    for s in range(5):
         path = MOD / (pattern.format(s) + ".zip")
         if path.exists():
             pols[f"{name}-s{s}"] = {"kind": "rl", "fn": policy_fn_from_sb3(PPO.load(path, device="cpu"), prog.M),
@@ -56,9 +56,12 @@ for sc in SCENARIOS:
     crisis = sim.start_regime == mkt_t.K - 1
     ref_all = mv(sim.shortfall["AC-uncond"], lam_bps)
     orc_all = mv(sim.shortfall["Oracle-true"], lam_bps)
+    orc_J = sim.J["Oracle-true"].mean()
     for name in P:
         sf = sim.shortfall[name]
         rows.append({"scenario": sc, "policy": name, "mv_bps": mv(sf, lam_bps),
+                     "EJ_bps": sim.J[name].mean(),
+                     "J_regret_vs_oracle_pct": 100 * (sim.J[name].mean() - orc_J) / orc_J,
                      "saving_vs_AC_pct": 100 * (ref_all - mv(sf, lam_bps)) / ref_all,
                      "regret_vs_oracle_pct": 100 * (mv(sf, lam_bps) - orc_all) / orc_all,
                      "crisis_mv_bps": mv(sf[crisis], lam_bps) if crisis.sum() > 50 else np.nan})

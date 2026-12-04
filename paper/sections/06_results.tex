@@ -184,25 +184,26 @@ The result is what theory predicts for a well-specified model. The analytical po
 
 \subsection{RQ3: robustness to model misspecification}
 
-Table~\ref{tab:rq3} reports the regret of each policy, that is, the percentage by which its mean--variance objective exceeds that of an oracle that knows the true market and the true regime, in the base market and in ten misspecified markets (20,000 common paths each). PPO results are averaged over seeds; Table~\ref{tab:rq3pair} gives the paired comparison of each agent with RAC-filtered.
+Table~\ref{tab:rq3} reports the regret of each policy, that is, the percentage by which its mean--variance objective exceeds that of an oracle that knows the true market and the true regime, in the base market and in ten misspecified markets (20,000 common paths each). PPO results are averaged over seeds (three base agents, five robust agents, with the median of the robust agents in brackets); Table~\ref{tab:rq3pair} summarises the five robust agents against RAC-filtered, and Appendix~\ref{app:rq3} gives every agent separately.
 
 \begin{table}[ht]\centering
 \caption{RQ3: regret versus the true-market oracle (\% of MV objective, lower is better)}\label{tab:rq3}
+\small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lrrrrr}\toprule
 True market & TWAP & AC-uncond & RAC-filtered & PPO-base & PPO-robust\\\midrule
-Base (well specified) & 13.29 & 0.76 & \textbf{0.01} & 1.04 & 1.11\\\midrule
-Impact $\times0.5$ & 32.49 & 6.34 & \textbf{3.76} & 4.85 & 5.49\\
-Impact $\times2$ & 4.11 & \textbf{2.90} & 4.81 & 5.97 & 5.69\\
-Liquidity $\beta=0$ & 20.59 & 9.76 & 3.93 & 4.61 & \textbf{3.69}\\
-Liquidity $\beta=2$ & 6.87 & \textbf{3.07} & 17.65 & 20.13 & 21.44\\
-Regimes shorter & 13.33 & 0.76 & \textbf{0.45} & 1.57 & 1.89\\
-Regimes longer & 14.31 & 1.40 & \textbf{0.00} & 0.94 & 0.87\\
-Volatility $\times0.8$ & 7.34 & 1.83 & \textbf{1.21} & 2.24 & 1.93\\
-Volatility $\times1.2$ & 20.55 & 1.63 & \textbf{$-0.08$} & 0.89 & 1.22\\
-True $K=3$ & 13.49 & 1.01 & \textbf{0.83} & 1.93 & 2.08\\
-True $K=5$ & 13.79 & 1.10 & \textbf{$-0.02$} & 0.92 & 0.90\\\bottomrule
+Base (well specified) & 13.29 & 0.76 & \textbf{0.01} & 1.04 & 1.07 (0.58)\\\midrule
+Impact $\times0.5$ & 32.49 & 6.34 & \textbf{3.76} & 4.85 & 5.21 (4.89)\\
+Impact $\times2$ & 4.11 & \textbf{2.90} & 4.81 & 5.97 & 5.69 (4.77)\\
+Liquidity $\beta=0$ & 20.59 & 9.76 & \textbf{3.93} & 4.61 & 4.52 (4.59)\\
+Liquidity $\beta=2$ & 6.87 & \textbf{3.07} & 17.65 & 20.13 & 19.35 (13.30)\\
+Regimes shorter & 13.33 & 0.76 & \textbf{0.45} & 1.57 & 1.69 (1.40)\\
+Regimes longer & 14.31 & 1.40 & \textbf{0.00} & 0.94 & 0.93 (0.73)\\
+Volatility $\times0.8$ & 7.34 & 1.83 & \textbf{1.21} & 2.24 & 2.07 (1.92)\\
+Volatility $\times1.2$ & 20.55 & 1.63 & \textbf{$-0.08$} & 0.89 & 1.10 (1.15)\\
+True $K=3$ & 13.49 & 1.01 & \textbf{0.83} & 1.93 & 1.80 (1.35)\\
+True $K=5$ & 13.79 & 1.10 & \textbf{$-0.02$} & 0.92 & 0.95 (0.66)\\\bottomrule
 \end{tabular}\\[4pt]
-\footnotesize PPO-base: three agents trained on the estimated market (RQ2). PPO-robust: two agents trained with domain randomisation over impact level, liquidity exponent, persistence and volatility. Values slightly below zero are possible because the oracle minimises the time-consistent criterion \eqref{eq:objective}, a sum of conditional variances, while the evaluation metric uses the total variance of shortfall across paths, which also contains the variance due to random regime switches; differences of a few tenths of a percentage point are within this gap and Monte Carlo error.
+\footnotesize PPO-base: three agents trained on the estimated market (RQ2). PPO-robust: five agents trained with domain randomisation over impact level, liquidity exponent, persistence and volatility; mean over the five agents, median in brackets. Values slightly below zero are possible because the oracle minimises the time-consistent criterion \eqref{eq:objective}, a sum of conditional variances, while the evaluation metric uses the total variance of shortfall across paths, which also contains the variance due to random regime switches; differences of a few tenths of a percentage point are within this gap and Monte Carlo error.
 \end{table}
 
 \begin{figure}[ht]\centering
@@ -214,29 +215,31 @@ Three patterns emerge.
 
 \paragraph{Misspecifying the regime structure is harmless.} When regimes last half or twice as long as estimated, when volatility is 20\% lower or higher in every regime, or when the true market has three or five regimes instead of four, the regime-aware policy keeps a regret below 1.3\% and remains the best policy. The reason is that these errors leave the ranking of regimes by urgency intact: the filter still recognises a crisis as a crisis, and the policy still sells faster in it. Errors in persistence matter little because the five-day program is shorter than the typical regime.
 
-\paragraph{Misspecifying the link between volatility and liquidity is dangerous.} The largest regrets in the table come from the liquidity exponent $\beta$. If the true $\beta$ is 2 --- impact grows with variance, so the true urgency is the same in every regime --- the regime-aware policy front-loads the sale in a crisis exactly when trading is most expensive, and its regret jumps to 17.6\%, against 3.1\% for the classic policy that ignores regimes. The opposite error ($\beta=0$ true, liquidity does not deteriorate) hurts the classic policy (9.8\%) much more than the regime-aware ones (3.7--4.6\%). Proposition~\ref{prop:kappa} explains the asymmetry: the value of regime information, and therefore the cost of acting on it wrongly, depends on urgency dispersion, which is set by $\beta$. Errors in the impact level have a milder, two-sided effect: with impact half as large as assumed the regime-aware policy is best, with impact twice as large the classic policy is best, because a regime-aware policy amplifies an impact error in the regimes where it trades fastest.
+\paragraph{Misspecifying the link between volatility and liquidity is dangerous.} The largest regrets in the table come from the liquidity exponent $\beta$. If the true $\beta$ is 2 --- impact grows with variance, so the true urgency is the same in every regime --- the regime-aware policy front-loads the sale in a crisis exactly when trading is most expensive, and its regret jumps to 17.6\%, against 3.1\% for the classic policy that ignores regimes. The opposite error ($\beta=0$ true, liquidity does not deteriorate) hurts the classic policy (9.8\%) much more than the regime-aware ones (3.9--4.6\%). Proposition~\ref{prop:kappa} explains the asymmetry: the value of regime information, and therefore the cost of acting on it wrongly, depends on urgency dispersion, which is set by $\beta$. Errors in the impact level have a milder, two-sided effect: with impact half as large as assumed the regime-aware policy is best, with impact twice as large the classic policy is best, because a regime-aware policy amplifies an impact error in the regimes where it trades fastest.
 
-\paragraph{RL does not provide systematic robustness.} PPO-base agents trained on the estimated market inherit its errors: their regret is close to that of RAC-filtered in every scenario, slightly higher in most, and they suffer just as much when $\beta=2$. Domain randomisation, which exposes the agents to $\beta\in[0,2]$, impact levels in $[0.5,2]$ and different persistences during training, does not fix this on average. The robust agents beat RAC-filtered in a few scenarios, but by small and seed-dependent margins (Table~\ref{tab:rq3pair}), and in the $\beta=2$ market one robust agent improves on RAC-filtered by 3.7\% while the other loses 10.2\%. Without information about which market it is in, a randomised agent can only learn a compromise policy; with the same observations as the analytical policy, it has no way to detect $\beta$ from the data it sees.
+\paragraph{RL does not provide systematic robustness.} PPO-base agents trained on the estimated market inherit its errors: their regret is close to that of RAC-filtered in every scenario, slightly higher in most, and they suffer just as much when $\beta=2$. Domain randomisation, which exposes the agents to $\beta\in[0,2]$, impact levels in $[0.5,2]$ and different persistences during training, helps only where the analytical policy is weakest, and unreliably. Table~\ref{tab:rq3pair} summarises five robust agents trained with different seeds. In the $\beta=2$ market their median regret is 13.3\%, below the 17.6\% of RAC-filtered, and three of the five agents are significantly better than it; but the range across seeds is 10.6--30.6\%, and even the best agent remains far behind the classic policy (3.1\%) and the shrinkage rule of Section~\ref{sec:discussion} (5.7\% at $w=0.25$). In every other market the robust agents are worse than the analytical regime-aware policy: over all eleven markets, 42 of the 55 agent--market comparisons are significantly worse and only 8 significantly better. With two seeds, an earlier version of this experiment could not separate these effects from noise; five seeds show a small, real but seed-dependent gain in the one scenario that randomisation targets, paid for by losses everywhere else. The explanation is the information structure. A randomised agent that cannot tell which market it is in learns a compromise policy, moderating its regime response because $\beta$ might be large; with the same observations as the analytical policy, it cannot detect $\beta$ from the data it sees.
 
 \begin{table}[ht]\centering
-\caption{RQ3: saving of each PPO agent over RAC-filtered (\%, positive = PPO better)}\label{tab:rq3pair}
+\caption{RQ3: the five domain-randomised PPO agents against RAC-filtered (regret vs.\ oracle, \%)}\label{tab:rq3pair}
 \small
 \begin{tabular}{lrrrrr}\toprule
-True market & Base s0 & Base s1 & Base s2 & Robust s0 & Robust s1\\\midrule
-Base & $-1.61$ & $-1.23$ & $-0.23$ & $-0.25$ & $-1.96$\\
-Impact $\times0.5$ & $+1.05$ & $-3.48$ & $-0.74$ & $-2.24$ & $-1.09$\\
-Impact $\times2$ & $-4.58$ & $+0.71$ & $+0.54$ & $+1.78$ & $-3.48$\\
-Liquidity $\beta=0$ & $-0.27$ & $-0.61$ & $-1.06$ & $-0.54$ & $+1.01$\\
-Liquidity $\beta=2$ & $-9.35$ & $-0.76$ & $+3.78$ & $+3.70$ & $-10.15$\\
-Regimes shorter & $-1.42$ & $-1.57$ & $-0.35$ & $-0.54$ & $-2.33$\\
-Regimes longer & $-1.53$ & $-0.97$ & $-0.31$ & $-0.17$ & $-1.56$\\
-Volatility $\times0.8$ & $-2.53$ & $-0.35$ & $-0.19$ & $+0.53$ & $-1.95$\\
-Volatility $\times1.2$ & $-0.60$ & $-1.95$ & $-0.36$ & $-1.02$ & $-1.58$\\
-True $K=3$ & $-1.54$ & $-1.58$ & $-0.15$ & $-0.24$ & $-2.23$\\
-True $K=5$ & $-1.57$ & $-0.98$ & $-0.27$ & $-0.12$ & $-1.71$\\
-\bottomrule
+ & RAC-filtered & \multicolumn{2}{c}{PPO-robust, 5 seeds} & \multicolumn{2}{c}{Agents vs RAC-filtered}\\\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+True market & regret & median & range & better & worse\\\midrule
+Base & 0.01 & 0.58 & 0.26--2.04 & 0 & 5\\
+Impact $\times0.5$ & 3.76 & 4.89 & 3.37--7.25 & 0 & 4\\
+Impact $\times2$ & 4.81 & 4.77 & 2.35--9.92 & 2 & 2\\
+Liquidity $\beta=0$ & 3.93 & 4.59 & 2.89--5.49 & 1 & 4\\
+Liquidity $\beta=2$ & 17.65 & 13.30 & 10.56--30.63 & 3 & 2\\
+Regimes shorter & 0.45 & 1.40 & 0.99--2.80 & 0 & 5\\
+Regimes longer & 0.00 & 0.73 & 0.17--1.82 & 0 & 4\\
+Volatility $\times0.8$ & 1.21 & 1.92 & 0.63--3.93 & 2 & 3\\
+Volatility $\times1.2$ & -0.08 & 1.15 & 0.38--1.53 & 0 & 5\\
+True $K=3$ & 0.83 & 1.35 & 0.96--3.09 & 0 & 4\\
+True $K=5$ & -0.02 & 0.66 & 0.10--1.92 & 0 & 4\\
+\midrule
+All markets & & & & 8 & 42\\\bottomrule
 \end{tabular}\\[4pt]
-\footnotesize Paired bootstrap over 20,000 common paths; the 95\% intervals are listed in \texttt{results/rq3\_pairwise.csv}. Differences above about 0.5 percentage points are significant at 5\%.
+\footnotesize Better/worse: number of the five agents whose saving over RAC-filtered has a 95\% paired-bootstrap interval entirely above/below zero (20,000 common paths). Per-agent results, including the three base agents, are in Appendix~\ref{app:rq3}.
 \end{table}
 
 \paragraph{Implications.} The analytical regime-aware policy is not only optimal when the model is right; it is also the most robust policy to errors in the regime structure itself. Its weak point is a single structural parameter, the elasticity of impact to volatility. A desk that adopts regime-aware execution should therefore estimate how its own impact costs scale with volatility before switching it on, and, if that elasticity is uncertain, shrink the regime-dependent urgency towards the classic policy. Reinforcement learning, at least in the form tested here, does not remove the need for this step.
