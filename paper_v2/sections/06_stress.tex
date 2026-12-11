@@ -4,15 +4,34 @@
 
 All policies are now designed for the estimated market (SPY, $K=4$, $\beta=1$) and evaluated in true markets that differ in one respect at a time: the impact level ($\times0.5$, $\times2$), the elasticity $\beta$ (0 or 2 instead of 1), regime persistence (switching probabilities doubled or halved), volatility ($\times0.8$, $\times1.2$ in every regime, which also changes what the filter sees) and the number of regimes (true $K=3$ or $K=5$ from the SPY fits, while the policies and the filter keep $K=4$). Risk aversion is a preference and stays fixed. Each policy is compared with an oracle that knows the true market and the true regime, and the metric is the regret, the percentage excess of a policy's MV objective over the oracle's, on 20,000 common paths per market. Model-free RL agents serve as the benchmark that does not rely on the model; they are described in Section~\ref{sec:rl}.
 
-%%RQ3TABLE%%
+\begin{table}[ht]\centering
+\caption{Stress test: regret versus the true-market oracle (\%), policies designed for the estimated market}\label{tab:rq3}
+\small
+\begin{tabular}{lrrrrrr}\toprule
+True market & TWAP & AC & RAC-f & PPO-base & PPO-robust & PPO-cost\\\midrule
+Base (well specified) & 13.29 & 0.76 & 0.01 & 1.24 & 0.58 & 2.98\\
+Impact $\times0.5$ & 32.49 & 6.34 & 3.76 & 4.52 & 4.89 & 5.11\\
+Impact $\times2$ & 4.11 & 2.90 & 4.81 & 4.25 & 4.77 & 3.25\\
+Liquidity $\beta=0$ & 20.59 & 9.76 & 3.93 & 4.56 & 4.59 & 5.24\\
+Liquidity $\beta=2$ & 6.87 & 3.07 & 17.65 & 18.55 & 13.30 & 2.25\\
+Regimes shorter & 13.33 & 0.76 & 0.45 & 1.88 & 1.40 & 3.73\\
+Regimes longer & 14.31 & 1.40 & 0.00 & 0.97 & 0.73 & 3.11\\
+Volatility $\times0.8$ & 7.34 & 1.83 & 1.21 & 1.57 & 1.92 & 2.48\\
+Volatility $\times1.2$ & 20.55 & 1.63 & $-0.08$ & 0.52 & 1.15 & 4.62\\
+True $K=3$ & 13.49 & 1.01 & 0.83 & 2.39 & 1.35 & 3.50\\
+True $K=5$ & 13.79 & 1.10 & $-0.02$ & 0.96 & 0.66 & 3.35\\\midrule
+Worst case & 32.49 & 9.76 & 17.65 & 18.55 & 13.30 & 5.24\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize MV objective at the assumed risk aversion; 20,000 common paths per market. PPO columns: median over agents (PPO-base: three agents trained on the estimated market; PPO-robust: five agents trained with domain randomisation; PPO-cost: five domain-randomised agents that also observe their realised execution costs, Section~\ref{sec:rl}). The worst-case row takes the worst market of each column of medians. Per-agent results are in Online Appendix~\ref{OA-app:rq3}. Negative regrets arise because the oracle minimises $J$, not MV.
+\end{table}
 
 \subsection{Errors in the regime structure are benign}
 
-When regimes last half or twice as long as estimated, when volatility is 20\% lower or higher in every regime, or when the true market has three or five regimes, the regime-aware policy keeps a regret of at most 1.2\% and is the best policy in each of these six markets. These errors leave the ranking of regimes by urgency intact: the filter still recognises a crisis as a crisis, and the policy still sells faster in it.
+When regimes last half or twice as long as estimated, when volatility is 20\% lower or higher in every regime, or when the true market has three or five regimes, the regime-aware policy keeps a regret of at most 1.2\% and has the lowest regret of all the policies in Table~\ref{tab:rq3} in each of these six markets. These errors leave the ranking of regimes by urgency intact: the filter still recognises a crisis as a crisis, and the policy still sells faster in it.
 
 \subsection{Errors in $\beta$ are not, and the margin is narrow}
 
-The largest regrets come from $\beta$. If the true $\beta$ is 2, urgency is the same in every regime, yet the policy designed at $\beta=1$ front-loads the sale in a crisis exactly when trading is most expensive, and its regret reaches %%B2RAC%%, against %%B2AC%% for the classic policy. The opposite error, a true $\beta$ of 0, hurts the classic policy more. Proposition~\ref{prop:kappa} explains the asymmetry: the regime response that a policy builds in, and therefore the cost of a wrong response, is set by the urgency dispersion that $\beta$ implies.
+The largest regrets come from $\beta$. If the true $\beta$ is 2, urgency is the same in every regime, yet the policy designed at $\beta=1$ front-loads the sale in a crisis exactly when trading is most expensive, and its regret reaches 17.6\%, against 3.1\% for the classic policy. The opposite error, a true $\beta$ of 0, hurts the classic policy more. Proposition~\ref{prop:kappa} explains the asymmetry: the regime response that a policy builds in, and therefore the cost of a wrong response, is set by the urgency dispersion that $\beta$ implies.
 
 To locate the break-even point, I vary the true $\beta$ from 0 to 2.5 in steps of 0.1 on two independent sets of 20,000 paths, for regime-aware policies designed at $\hat\beta=1$ and at the empirical $\hat\beta=0.7$. Figure~\ref{fig:breakeven} and Table~\ref{tab:breakeven} show the result. A policy designed at $\hat\beta=1$ remains better than ignoring regimes as long as the true $\beta$ is below 1.34 on the criterion $J$ that both policies minimise, and below 1.25 for programs that start in a crisis; the corresponding thresholds for $\hat\beta=0.7$ are 1.18 and 1.10. The thresholds are the same to two decimals on the two path sets. On the all-paths MV yardstick the threshold is lower, about 1.04 and 0.89, because near $\beta=1$ the differences on that yardstick are a fraction of a percentage point and partly reflect the variance from regime switches that neither policy targets (Section~\ref{sec:value}).
 
@@ -45,7 +64,7 @@ When $\beta$ is uncertain, a simple compromise interpolates between the two poli
 
 \begin{table}[ht]\centering
 \caption{Shrinkage weight chosen on a tuning set, evaluated out of sample: regret versus the true-market oracle (\%)}\label{tab:shrink}
-\small
+\small\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrr}\toprule
  & $w=0$ (AC) & $w=0.2$ & $w=0.3$ & $w=0.65$ & $w=1$ (RAC)\\
 Selected by & & uniform prior & minimax & normal prior & \\\midrule
@@ -68,4 +87,14 @@ Worst case, held-out $\beta\in[0.1,1.9]$ & 8.06 & 6.62 & \textbf{5.98} & 9.79 & 
 
 Table~\ref{tab:shrink} reports the out-of-sample results. The minimax weight, $w=0.3$, has the lowest worst-case regret among the candidates, 7.2\% over the eleven markets against 9.1\% for the classic policy and 19.7\% for the full regime-aware policy, and it matches or beats the classic policy in nine of the eleven markets. The weight implied by a confident prior centred near $0.9$, $w=0.65$, keeps more of the regime-aware gain when $\beta$ is low and pays for it if $\beta$ turns out to be 2. The weight is thus a dial for confidence in the estimate of $\beta$, and the break-even results above say how to set it: with a credible upper bound on $\beta$ below about 1.2, full regime awareness is safe; with no such bound, a weight of about a third controls the worst case.
 
-%%RLSECTION%%
+\subsection{Reinforcement learning as a model-free benchmark}\label{sec:rl}
+
+The analytical policies rely on the model, and in particular on the assumed $\beta$. A natural benchmark is a policy that learns from simulated experience instead. I train proximal policy optimisation agents \citep{schulman2017proximal} with the same objective, action and reward as the analytical policies (details in Online Appendix~\ref{OA-app:ppo}). The information an agent sees is a design choice that drives the result, so I report three designs.
+
+\emph{Base agents} observe the time left, the inventory left and the filtered regime probabilities, and are trained on the estimated market. In that market they learn a regime-dependent schedule but remain 0.2--1.7\% behind the analytical regime-aware policy (Online Appendix~\ref{OA-app:rq2}); in the stress test they inherit its weakness, since they too have learnt that urgency should rise in a crisis (Table~\ref{tab:rq3}, regret 18.6\% when $\beta=2$).
+
+\emph{Robust agents} see the same information but are trained with domain randomisation: each training episode draws a market with impact level scaled by a factor in $[0.5,2]$, $\beta\in[0,2]$, persistence scaled by a factor in $[0.5,2]$ and volatility scaled by a factor in $[0.8,1.2]$. With this observation they cannot tell which market they are in, and they learn a compromise schedule. Their median regret when $\beta=2$ falls to 13.3\%, still four times that of the classic policy, and two of the five agents have regrets near 30\%. Randomising the training market is not enough when the observation carries no information about it.
+
+\emph{Cost-aware agents} add one input: the running mean, over the child orders executed so far, of the log ratio of realised to predicted slippage, measured with noise (standard deviation 0.5 in logs). This is what a desk's real-time transaction-cost analysis reports, and it gives the agent a way to learn during the program whether impact in the current regime is higher than the model says. The training ensemble and budget are those of the robust agents. The change is large where it matters. When $\beta=2$ the median regret is 2.3\%, below the 3.1\% of the classic policy, and all five agents beat the analytical regime-aware policy significantly in that market. Each of the five agents has a worst-case regret over the eleven markets between 3.5\% and 9.6\%, below the 9.8\% of the classic policy and the 17.6\% of the analytical regime-aware policy, and the advantage holds beyond the training range: at a true $\beta$ of 2.5 the median regret is 6.7\%, against 14.2\% and 49.8\%, although one of the five agents does worse than the classic policy there and another only marginally better (Online Appendix~\ref{OA-app:costaware}). The price is paid in the markets the model gets right. In the base case the median cost-aware agent has a regret of 3.0\%, against 0.8\% for the classic and 0.0\% for the regime-aware policy, and over the 55 agent--market pairs the cost-aware agents are significantly worse than the analytical regime-aware policy in 40 and better in 12. The agents also differ widely from each other (base-case regrets 0.9--4.8\%).
+
+Two qualifications apply. Most stress markets lie inside the training distribution, so the comparison favours the learned agents; only the three- and five-regime markets and $\beta=2.5$ lie outside it. And the analytical policies were not given the slippage signal; an analytical policy that updated its estimate of $\beta$ from realised costs is the natural counterpart and is left for future work. The lesson for the paper's argument is that robustness to $\beta$ comes from observing costs, not from the learning method: what protects an execution policy against a wrong elasticity is evidence on realised impact, whether a learned policy or an estimator processes it.

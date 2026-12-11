@@ -34,3 +34,5 @@ paper_v2/*.toc
 paper_v2/*.fls
 paper_v2/*.fdb_latexmk
 logs/
+paper_v2/main.pdf
+paper_v2/supplement.pdf

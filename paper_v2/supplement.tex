@@ -7,6 +7,7 @@
 \usepackage{graphicx,booktabs,multirow,xcolor,natbib,caption,subcaption,enumitem}
 \usepackage{xr}
 \externaldocument[P-]{main}
+\usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 \graphicspath{{../figures/}}
 \renewcommand{\thesection}{OA.\arabic{section}}
@@ -18,6 +19,7 @@
 \title{Online Appendix to\\ ``When Is Regime Information Worth Anything in Optimal Execution?\\ Urgency Dispersion and the Volatility Elasticity of Impact''}
 \author{Younes Sghyer}
 \date{December 2026}
+\setlength{\emergencystretch}{2em}
 \begin{document}
 \maketitle
 \noindent References of the form ``Section~2'' or ``equation~(3)'' without the prefix OA point to the main paper. Code and all result files: \url{https://github.com/Younes202/regime-aware-execution}.
@@ -278,7 +280,7 @@ Days & Start regime & TWAP & AC-uncond & AC-start & RAC-filtered & RAC-oracle\\\
 
 \begin{table}[ht]\centering
 \caption{Saving over AC-uncond (\% of MV objective) in all 27 robustness configurations (30,000 paths each)}\label{tab:robustfull}
-\scriptsize
+\scriptsize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrlrrrlrr}\toprule
  & & & & & \multicolumn{3}{c}{All paths} & \multicolumn{3}{c}{Crisis starts}\\\cmidrule(lr){6-8}\cmidrule(lr){9-11}
 Asset & $K$ & Days & $\beta$ & Drift & RAC-filt. & RAC-orac. & AC-start & RAC-filt.\ [95\% CI] & RAC-orac. & AC-start\\\midrule
@@ -317,7 +319,7 @@ QQQ & 4 & 20 & 1 & off & 1.2 & 1.5 & 0.4 & 6.0 [4.3, 7.6] & 6.9 & 6.8\\
 
 \begin{table}[ht]\centering
 \caption{Stress test by agent: regret versus the true-market oracle (\%), and in brackets the saving over RAC-filtered (\%; * = 95\% interval excludes zero)}\label{tab:rq3full}
-\scriptsize
+\scriptsize\setlength{\tabcolsep}{4pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lcccccccc}\toprule
 True market & B0 & B1 & B2 & R0 & R1 & R2 & R3 & R4\\\midrule
@@ -386,7 +388,47 @@ Training length matters for the conclusions of the RL comparison. A first run wi
 \caption{Learning curves of the first PPO run (300,000 steps per seed), stopped before convergence.}\label{fig:train300}
 \end{figure}
 
-%%COSTAWARE%%
+\section{Cost-aware PPO agents}\label{app:costaware}
+
+The cost-aware agents of Section~\ref{P-sec:rl} use the environment of the robust agents (domain randomisation over the impact level, $\beta$, persistence and volatility) and add one entry to the observation: the running mean, over the child orders executed so far in the program, of
+\[\log\Big(\eta_{\text{true}}(Z_k)\Big/\sum_z p_k(z)\eta_{\text{assumed}}(z)\Big)+0.5\,\varepsilon_k,\]
+with $\varepsilon_k$ standard normal and the result clipped to $[-3,3]$. It is the log ratio of realised to predicted slippage that a transaction-cost system reports, with measurement noise. The noise affects the observation only; the costs paid, the reward and the objective are those of the other policies. Hyper-parameters and training length (2 million steps, five seeds) are those of the robust agents. In evaluation the noise is drawn from a separate random stream, so the market paths remain common to all policies.
+
+\begin{table}[ht]\centering
+\caption{Cost-aware agents by seed: regret versus the true-market oracle (\%), and in brackets the saving over RAC-filtered (\%; * = 95\% paired-bootstrap interval excludes zero)}\label{tab:costaware}
+\scriptsize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrccccc}\toprule
+True market & AC & RAC-f & C0 & C1 & C2 & C3 & C4\\\midrule
+Base & 0.8 & 0.0 & 4.8 ($-4.8$*) & 1.2 ($-1.1$*) & 3.4 ($-3.4$*) & 0.9 ($-0.8$*) & 3.0 ($-3.0$*)\\
+Impact $\times0.5$ & 6.3 & 3.8 & 9.6 ($-5.6$*) & 1.6 ($+2.1$*) & 5.1 ($-1.3$*) & 2.7 ($+1.0$*) & 8.9 ($-4.9$*)\\
+Impact $\times2$ & 2.9 & 4.8 & 3.9 ($+0.8$*) & 3.3 ($+1.5$*) & 7.2 ($-2.3$*) & 1.7 ($+3.0$*) & 0.8 ($+3.8$*)\\
+$\beta=0$ & 9.8 & 3.9 & 7.3 ($-3.3$*) & 4.1 ($-0.2$) & 5.2 ($-1.3$*) & 3.5 ($+0.4$*) & 7.0 ($-3.0$*)\\
+$\beta=2$ & 3.1 & 17.6 & 7.9 ($+8.3$*) & 2.2 ($+13.1$*) & 4.8 ($+10.9$*) & 1.2 ($+14.0$*) & 0.7 ($+14.4$*)\\
+Regimes shorter & 0.8 & 0.5 & 5.8 ($-5.3$*) & 2.1 ($-1.7$*) & 4.3 ($-3.8$*) & 1.5 ($-1.0$*) & 3.7 ($-3.3$*)\\
+Regimes longer & 1.4 & 0.0 & 4.2 ($-4.2$*) & 0.9 ($-0.9$*) & 3.1 ($-3.1$*) & 0.8 ($-0.8$*) & 3.4 ($-3.4$*)\\
+Vol.\ $\times0.8$ & 1.8 & 1.2 & 4.5 ($-3.3$*) & 2.5 ($-1.3$*) & 3.7 ($-2.5$*) & 1.3 ($-0.1$) & 1.4 ($-0.2$)\\
+Vol.\ $\times1.2$ & 1.6 & $-0.1$ & 5.8 ($-5.8$*) & 0.8 ($-0.9$*) & 4.6 ($-4.7$*) & 1.5 ($-1.6$*) & 5.7 ($-5.8$*)\\
+True $K=3$ & 1.0 & 0.8 & 6.6 ($-5.7$*) & 2.8 ($-2.0$*) & 5.6 ($-4.7$*) & 2.2 ($-1.3$*) & 3.5 ($-2.6$*)\\
+True $K=5$ & 1.1 & 0.0 & 4.2 ($-4.2$*) & 1.1 ($-1.1$*) & 3.3 ($-3.4$*) & 1.0 ($-1.0$*) & 3.3 ($-3.4$*)\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize 20,000 common paths per market; 200 bootstrap replications.
+\end{table}
+
+\begin{table}[ht]\centering
+\caption{Regret versus the true-market oracle (\%) on a grid of the true $\beta$, fresh paths}\label{tab:costbeta}
+\small
+\begin{tabular}{lrrrrrrrr}\toprule
+True $\beta$ & AC & RAC-f & C0 & C1 & C2 & C3 & C4 & Robust (median)\\\midrule
+0 & 9.1 & 3.3 & 6.2 & 4.0 & 4.5 & 3.1 & 6.2 & 4.0\\
+0.5 & 4.2 & 0.6 & 4.4 & 1.9 & 2.9 & 1.4 & 4.1 & 1.4\\
+1 & 0.4 & 0.0 & 4.0 & 1.2 & 2.2 & 0.4 & 2.2 & 0.9\\
+1.5 & $-0.5$ & 4.8 & 5.1 & 1.5 & 1.8 & 0.0 & 0.8 & 3.3\\
+2 & 3.5 & 19.7 & 7.9 & 2.5 & 3.6 & 0.9 & 0.2 & 14.7\\
+2.5 & 14.2 & 49.8 & 13.8 & 5.9 & 16.6 & 6.7 & 1.2 & 38.1\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize 20,000 common paths per value of $\beta$, drawn independently of Table~\ref{tab:costaware}. Training covered $\beta\in[0,2]$; $\beta=2.5$ lies outside it.
+\end{table}
+
 \section{PPO hyper-parameters}\label{app:ppo}
 
 \begin{table}[ht]\centering
@@ -399,16 +441,41 @@ Rollout length per environment & 520 steps (8 episodes)\\
 Batch size, epochs per update & 520, 10\\
 Discount $\gamma$, GAE $\lambda$ & 1.0, 0.95\\
 Learning rate, clip range, entropy coefficient & $3\times10^{-4}$, 0.2, 0\\
-Training steps & 1.5M (base agents), 2M (robust agents)\\
-Seeds & 3 (base), 5 (robust)\\
+Training steps & 1.5M (base agents), 2M (robust and cost-aware agents)\\
+Seeds & 3 (base), 5 (robust), 5 (cost-aware)\\
 Observation & time left, inventory left, $K$ filtered probabilities\\
+ & (cost-aware agents: plus mean log slippage ratio)\\
 Action & $a\in[-1,1]$, sell $\min\{1,e^{2a}/(M-k)\}$ of inventory\\
 Reward & $-(\eta n^2+\lambda s^2 y^2)$ in bp, divided by 10\\\bottomrule
 \end{tabular}
 \end{table}
 
-%%REPRO%%
+\section{Reproducibility}\label{app:repro}
 
-\bibliographystyle{apalike}
-\bibliography{references}
+Code, data-download routines and all result files are available at \url{https://github.com/Younes202/regime-aware-execution}. Each script writes the CSV files and figures it uses; Table~\ref{tab:repro} maps the results in the paper to scripts. Daily SPY and QQQ prices and volumes are downloaded from Yahoo Finance on the first run (sample ending 27 November 2026).
+
+\begin{table}[ht]\centering
+\caption{Scripts behind the results (directory \texttt{code/experiments})}\label{tab:repro}
+\footnotesize
+\begin{tabular}{lll}\toprule
+Script & Output & Used in\\\midrule
+\texttt{step1\_regimes.py} & HMM fits, filtered probabilities & Table~\ref{P-tab:regimes}\\
+\texttt{step2\_rq1.py} & value of regime information, base case & Table~\ref{P-tab:rq1regime}\\
+\texttt{step3\_rq1\_robust.py} & robustness configurations & Table~\ref{P-tab:robust}\\
+\texttt{step4\_rq2\_rl.py} & base PPO agents & Section~\ref{app:rq2}\\
+\texttt{step5\_rq3\_train\_robust.py} & robust PPO agents & Section~\ref{P-sec:rl}\\
+\texttt{step6\_rq3\_eval.py} & stress test, TWAP and base agents & Table~\ref{P-tab:rq3}, Section~\ref{app:rq3}\\
+\texttt{step7\_extras.py} & urgency-dispersion grid, filter diagnostics & Table~\ref{P-tab:kappagrid}\\
+\texttt{step8\_descriptives.py} & descriptive statistics & Section~\ref{app:bic}\\
+\texttt{step9\_referee.py} & $J$ metric, out-of-sample HMM, BIC & Sections~\ref{app:J}, \ref{app:filter}, \ref{app:bic}\\
+\texttt{step10\_ppo\_cost\_aware.py} & cost-aware PPO agents & Section~\ref{app:costaware}\\
+\texttt{step11\_beta\_grid\_shrinkage.py} & $\beta$ grid, out-of-sample shrinkage & Table~\ref{P-tab:shrink}\\
+\texttt{step11b\_breakeven\_metrics.py} & break-even $\beta$ & Table~\ref{P-tab:breakeven}\\
+\texttt{step11c\_fig\_breakeven.py} & break-even figure & Figure~\ref{P-fig:breakeven}\\
+\texttt{step12\_beta\_empirical.py} & direct estimates of $\beta$ & Table~\ref{P-tab:betaemp}\\
+\texttt{step13\_eval\_cost\_aware.py} & stress test of all agents, $\beta$ grid & Table~\ref{P-tab:rq3}, Section~\ref{app:costaware}\\\bottomrule
+\end{tabular}
+\end{table}
+
+
 \end{document}
