@@ -23,3 +23,14 @@ paper/*.zip
 # Personal progress page (not part of the research code)
 paper/progress.html
 paper/progress_template.html
+
+# Revision copy: LaTeX build files and run logs
+paper_v2/*.aux
+paper_v2/*.log
+paper_v2/*.blg
+paper_v2/*.bbl
+paper_v2/*.out
+paper_v2/*.toc
+paper_v2/*.fls
+paper_v2/*.fdb_latexmk
+logs/

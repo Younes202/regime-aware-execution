@@ -1,0 +1,61 @@
+\section{Regimes, calibration and the elasticity $\beta$}\label{sec:data}
+
+\subsection{Regimes in the S\&P~500}
+
+Regimes are estimated on daily data for the SPDR S\&P~500 ETF (SPY) from 4~January 2005 to 27~November 2026 (5,510 returns; split- and dividend-adjusted prices from Yahoo Finance), with the Invesco QQQ ETF as a second asset. The observation on day $t$ is $O_t=(r_t,\ln\hat\sigma^{\mathrm{GK}}_t)$, the log return and the log of the \citet{garman1980estimation} range-based volatility, modelled by a $K$-state Gaussian HMM \citep{hamilton1989new,rabiner1989tutorial} with full covariances, estimated by maximum likelihood (best of ten starts). BIC keeps falling up to $K=6$, but the gain per added state drops from 5,611 ($K=1\to2$) to 600 ($K=3\to4$) and about 100 beyond, and the fifth state splits the normal regime by the sign of returns rather than by volatility; I use $K=4$, with $K=3$ and $K=5$ as robustness checks (Online Appendix).
+
+\begin{table}[ht]\centering
+\caption{Estimated regimes and calibrated execution parameters (SPY, $K=4$)}\label{tab:regimes}
+\small
+\begin{tabular}{lrrrr}\toprule
+ & Calm & Normal & Stressed & Crisis\\\midrule
+Annualised volatility & 7.9\% & 14.7\% & 25.0\% & 61.9\%\\
+Mean return (bp/day) & $+13.4$ & $+5.3$ & $-9.3$ & $-41.1$\\
+Stationary probability & 0.406 & 0.362 & 0.193 & 0.039\\
+Expected duration (days) & 11.6 & 7.3 & 10.3 & 12.2\\\midrule
+Per-step price volatility $s(z)$ & 0.139 & 0.257 & 0.436 & 1.082\\
+Temporary impact $\eta(z)$, $\beta=1$ & 10.27 & 19.02 & 32.34 & 80.21\\
+Urgency relative to calm, $\kappa(z)/\kappa(\text{calm})$, $\beta=1$ & 1.00 & 1.36 & 1.77 & 2.79\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Program: $X=1$, $S_0=100$, five days of 13 half-hour steps ($M=65$); risk aversion $\lambda=0.169$, set so that $\kappa M=2$ in the average market; the TWAP cost of the reference order is 38.6~bp in the average market. Urgency ratios follow from \eqref{eq:beta}: $\kappa(z)/\kappa(\text{calm})=(\sigma(z)/\sigma(\text{calm}))^{(2-\beta)/2}$.
+\end{table}
+
+Table~\ref{tab:regimes} reports the four regimes. Volatility rises almost eightfold from calm to crisis, mean returns fall with volatility, and every regime is persistent, lasting one to two and a half weeks on average --- longer than the five-day program, which is what gives regime information a chance to matter. The transition matrix is close to tri-diagonal: the crisis regime is almost always entered from and left towards the stressed regime. Within each regime daily returns are close to Gaussian (excess kurtosis between $-0.4$ and $0.5$, against 14.6 unconditionally).
+
+A policy can only use the real-time filter \eqref{eq:filter}. Its most likely regime agrees with the ex-post smoothed regime on 85--90\% of days in every regime, and all its errors are to a neighbouring regime. It flagged the Lehman collapse, the 2009 trough, August 2011, the COVID-19 crash and the April 2025 tariff shock on the first or second day. With parameters estimated on 2005--2015 only and frozen, it detects the 2020 crash after three days instead of one and the April 2025 shock on the first day. The detailed tables are in the Online Appendix.
+
+\subsection{Calibration}
+
+Per-step volatility is $s(z)=S_0\sigma_d(z)/\sqrt{n}$, with $\sigma_d(z)$ the daily volatility of regime $z$. The impact level $\eta_0$ is set with the square-root law and a unit prefactor: a TWAP execution of half a day's volume over five days (10\% participation) costs $\bar\sigma\sqrt{0.10}$ of notional in the average market. Regime-specific impact follows \eqref{eq:beta}, with $\beta=1$ in the base case. Risk aversion is set so that $\kappa M=2$ in the average market, a moderate front-loading. Impact level and risk aversion are held fixed across regimes and horizons: they describe the market and the trader, not the program.
+
+\subsection{How large is $\beta$?}\label{sec:beta}
+
+Since $\beta$ decides both the value of regime information and the main model risk, it deserves direct evidence. The metaorder literature reviewed in Section~\ref{sec:lit} establishes that, at a fixed participation rate $Q/V$, impact is approximately proportional to same-day volatility, $I\approx Y\sigma(Q/V)^{\delta}$ with $\delta\approx0.5$--$0.6$. For an order of fixed size $Q$, the elasticity of impact to volatility is then
+\begin{equation}\label{eq:betadecomp}
+\beta = 1-\delta\, e,\qquad e=\frac{d\ln V}{d\ln\sigma},
+\end{equation}
+where $e$ is the elasticity of traded volume to volatility. Impact grows with variance ($\beta=2$) only if volume \emph{falls} with volatility like $\sigma^{-1/\delta}$, that is like $\sigma^{-2}$ under the square-root law. In the data volume rises with volatility.
+
+\begin{table}[ht]\centering
+\caption{Direct estimates of the elasticity of impact to volatility from daily data}\label{tab:betaemp}
+\small
+\begin{tabular}{llrrr}\toprule
+ & & & \multicolumn{2}{c}{Implied $\beta$}\\\cmidrule(lr){4-5}
+Asset & Specification & $e=d\ln V/d\ln\sigma$ & $\delta=\tfrac12$ & $\delta=1$\\\midrule
+SPY & Daily, both relative to 60-day medians & 0.575 (0.012) & 0.71 & 0.43\\
+SPY & Non-overlapping 5-day blocks & 0.661 (0.020) & 0.67 & 0.34\\
+SPY & Daily levels, year fixed effects & 0.574 (0.013) & 0.71 & 0.43\\
+SPY & Regime medians, crisis vs calm, volume demeaned by year & 0.437 & 0.78 & 0.56\\
+SPY & Regime medians, crisis vs calm, volume / 60-day median & 0.233 & 0.88 & 0.77\\
+SPY & Amihud illiquidity on range volatility, year FE & --- & --- & 0.47 (0.03)\\\midrule
+QQQ & Daily, both relative to 60-day medians & 0.633 (0.015) & 0.68 & 0.37\\
+QQQ & Non-overlapping 5-day blocks & 0.760 (0.022) & 0.62 & 0.24\\
+QQQ & Daily levels, year fixed effects & 0.600 (0.013) & 0.70 & 0.40\\
+QQQ & Amihud illiquidity on range volatility, year FE & --- & --- & 0.33 (0.03)\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize $\sigma$ is the Garman--Klass range volatility, $V$ daily share volume. Newey--West standard errors in brackets (10 lags daily, 4 lags for 5-day blocks). Implied $\beta=1-\delta e$ from \eqref{eq:betadecomp}; for the Amihud ratio $|r_t|/(P_tV_t)$, the slope on log volatility is $\beta$ under linear impact directly.
+\end{table}
+
+Table~\ref{tab:betaemp} estimates $e$ in several ways. Daily regressions of log volume on log range volatility, after removing the slow trend in volume, give $e\approx0.57$--$0.66$ for SPY and $0.60$--$0.76$ for QQQ, so that $\beta\approx0.6$--$0.7$ under the square-root law and $0.25$--$0.45$ under linear impact; the Amihud ratio gives the latter directly. Comparing regime medians gives higher values, 0.78--0.88, and the original calibration of this paper sat at the top of that range because it measured volume relative to a trailing 60-day median while leaving volatility in levels, which absorbs part of the rise in volume during long crises. Across all specifications and both assets, $\beta$ lies between about 0.25 and 0.9, and none comes close to 2.
+
+Two caveats apply. These are ETF-level estimates of how liquidity co-moves with volatility, not estimates of the impact of actual orders; and the volume that arrives in a crisis may be less willing to absorb a large sell order than volume in normal times, as the rising cost of liquidity provision in volatile markets suggests \citep{nagel2012evaporating}. The first caveat has no obvious sign; the second pushes the true $\beta$ above the estimates. The base case $\beta=1$ sits above all of them, which makes the reported value of regime information conservative, and Section~\ref{sec:stress} asks how far above $\beta=1$ the truth would have to lie before acting on regimes does harm. Order-level transaction-cost data would allow a direct regression of realised impact on execution-day volatility and participation; no such data were available for this study.

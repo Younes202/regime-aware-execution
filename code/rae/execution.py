@@ -112,6 +112,11 @@ def simulate(mkt_true: Market, prog: Program, policies: dict, n_paths: int = 200
         {"kind": "filtered", "f": (M, K), "model": Market used by the filter (P),
                               "emission": Emission}                  uses HMM filter probs
         {"kind": "start", "f_by_regime": (K, M)}                     AC tuned to regime at start
+        {"kind": "rl_cost", "fn": fn(k, x_frac, p, slip), "eta_assumed": (K,), "noise_sd": float,
+                              "model", "emission"}                   learned policy that also observes
+                              the running mean of log(realised / predicted slippage) of its own child
+                              orders; the measurement noise uses a separate random stream, so the
+                              common random numbers of the other policies are unchanged
     """
     rng = np.random.default_rng(seed)
     K, M, spd = mkt_true.K, prog.M, prog.spd
@@ -151,7 +156,10 @@ def simulate(mkt_true: Market, prog: Program, policies: dict, n_paths: int = 200
         cash = np.zeros(n_paths)
         Jcost = np.zeros(n_paths)
         inv_path = [prog.X]
-        uses_filter = pol["kind"] in ("filtered", "rl")
+        uses_filter = pol["kind"] in ("filtered", "rl", "rl_cost")
+        if pol["kind"] == "rl_cost":
+            rng_slip = np.random.default_rng(seed + 7919)
+            slip_sum = np.zeros(n_paths); slip_cnt = np.zeros(n_paths)
         if uses_filter:
             p = _filter_burnin(pol, obs[:, :burn_in], n_paths)
         day_ret = np.zeros(n_paths)
@@ -172,8 +180,16 @@ def simulate(mkt_true: Market, prog: Program, policies: dict, n_paths: int = 200
             elif pol["kind"] == "rl":
                 # learned policy: fn(k, x / X, regime probabilities) -> fraction of inventory
                 n = x * np.clip(pol["fn"](k, x / prog.X, p), 0.0, 1.0)
+            elif pol["kind"] == "rl_cost":
+                slip = slip_sum / np.maximum(slip_cnt, 1.0)
+                n = x * np.clip(pol["fn"](k, x / prog.X, p, slip), 0.0, 1.0)
             else:
                 raise ValueError(pol["kind"])
+            if pol["kind"] == "rl_cost":
+                pred = p @ pol["eta_assumed"]
+                o_slip = np.log(mkt_true.eta[z] / pred) + pol["noise_sd"] * rng_slip.standard_normal(n_paths)
+                traded = n > 1e-12
+                slip_sum += np.where(traded, o_slip, 0.0); slip_cnt += traded
             exec_px = S - mkt_true.eta[z] * n
             cash += n * exec_px
             x = x - n

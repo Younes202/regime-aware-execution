@@ -1,0 +1,70 @@
+\section{The value of regime information}\label{sec:value}
+
+\subsection{Design}
+
+All policies sell the same order in the same simulated market and differ only in the fraction of remaining inventory they sell at each step. TWAP sells $X/M$ per step. AC-uncond is the classic Almgren--Chriss policy with the stationary-average parameters $\bar s^2=\sum_z\pi(z)s(z)^2$ and $\bar\eta=\sum_z\pi(z)\eta(z)$, the benchmark of a desk that ignores regimes and the reference in all comparisons. RAC-filtered is the regime-aware policy used through the real-time filter, \eqref{eq:filtered}; RAC-oracle observes the true regime and bounds what regime information can achieve. Each Monte Carlo path draws 20 burn-in days that warm up the filter, then a five-day program; regimes switch at day boundaries, and at each close the filter is updated with the realised return and a range-volatility draw from its conditional distribution. Every policy runs on the same paths (common random numbers). The yardstick is the mean--variance objective of the shortfall in basis points, $\mathrm{MV}=\overline{\mathrm{IS}}+\lambda_{\mathrm{bp}}\widehat\Var(\mathrm{IS})$, with 95\% intervals from a paired bootstrap over paths. MV uses the total variance across paths, which also contains variance from random regime switches that the time-consistent criterion \eqref{eq:objective} does not target; it is therefore the more demanding yardstick, and the Online Appendix reports the same comparisons on $J$.
+
+\subsection{The base case}
+
+\begin{table}[ht]\centering
+\caption{Mean--variance objective by starting regime, base case $\beta=1$ (bp; 50,000 five-day programs)}\label{tab:rq1regime}
+\small
+\begin{tabular}{lrrrrr}\toprule
+Start regime & TWAP & AC-uncond & RAC-filtered & RAC-oracle & Saving, RAC-filtered\\\midrule
+Calm & 26.21 & 25.11 & 24.62 & 24.61 & 2.0\%\\
+Normal & 51.94 & 49.70 & 49.01 & 48.92 & 1.4\%\\
+Stressed & 115.85 & 101.92 & 102.30 & 101.73 & $-0.4$\%\\
+Crisis & 527.14 & 415.59 & 390.98 & 387.95 & 5.9\%\\\midrule
+All & 72.70 & 64.90 & 64.39 & 64.28 & 0.8\%\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Saving: reduction of the MV objective relative to AC-uncond.
+\end{table}
+
+Table~\ref{tab:rq1regime} shows the base case. Averaged over all starting conditions the regime-aware policy improves the objective by less than 1\%, because most days are calm or normal and the classic policy is close to right there. The value is concentrated in crises: a program that starts in the crisis regime saves 5.9\%, front-loading the sale to cut the standard deviation of the shortfall from 397 to 343~bp at the price of a higher expected impact (192 versus 149~bp). The real-time filter recovers about 90\% of the oracle's crisis gain. The remaining gap comes from the information available to the filter: it is updated at the close, so a program that starts on the first day of a crisis trades that day with the previous day's belief, and about 14\% of crisis days are labelled stressed in real time. For a \$100 million order the crisis saving is a certainty-equivalent \$246{,}000 per program, and it arrives in the few weeks per decade in which execution losses are largest.
+
+\subsection{Value is governed by urgency dispersion}
+
+Proposition~\ref{prop:kappa} predicts that the value of regime information should fall as urgency becomes uniform across regimes, which by \eqref{eq:beta} means as $\beta$ rises to 2. Table~\ref{tab:kappagrid} and Figure~\ref{fig:kappa} test this directly. Holding everything else fixed, I vary $\beta$ from 0 to 2, so that the crisis-to-calm urgency ratio falls from 7.8 to one, and recompute both policies for each $\beta$ (the policies are correctly specified here; misspecification is the subject of Section~\ref{sec:stress}).
+
+\begin{table}[ht]\centering
+\caption{Value of regime information against urgency dispersion (correctly specified, 5-day program, 30,000 paths per row)}\label{tab:kappagrid}
+\small
+\begin{tabular}{rrrrr}\toprule
+$\beta$ & $\max\kappa/\min\kappa$ & \multicolumn{2}{c}{Saving of RAC-filtered over AC-uncond} & Oracle, crisis starts\\\cmidrule(lr){3-4}
+ & & Crisis starts [95\% CI] & All paths & \\\midrule
+0.00 & 7.81 & 33.5\% [29.7, 36.5] & 8.2\% & 36.8\%\\
+0.25 & 6.04 & 24.7\% [21.2, 27.6] & 6.0\% & 27.4\%\\
+0.50 & 4.67 & 16.8\% [13.7, 19.4] & 3.9\% & 18.8\%\\
+0.75 & 3.61 & 10.2\% [7.8, 12.3] & 2.1\% & 11.6\%\\
+1.00 & 2.79 & 5.3\% [3.7, 6.9] & 0.7\% & 6.1\%\\
+1.25 & 2.16 & 2.2\% [1.2, 3.2] & $-0.3$\% & 2.6\%\\
+1.50 & 1.67 & 0.6\% [0.1, 1.1] & $-0.5$\% & 0.7\%\\
+1.75 & 1.29 & 0.1\% [0.0, 0.1] & 0.0\% & 0.1\%\\
+2.00 & 1.00 & 0.1\% [$-0.2$, 0.4] & 1.5\% & 0.2\%\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Paths differ from Table~\ref{tab:rq1regime}, hence 5.3\% rather than 5.9\% at $\beta=1$.
+\end{table}
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{extra_kappa_dispersion.png}
+\caption{Saving of the regime-aware policies over classic Almgren--Chriss against the dispersion of urgency across regimes, with 95\% bootstrap intervals. Left: crisis starts; right: all paths.}\label{fig:kappa}
+\end{figure}
+
+The crisis saving falls monotonically from 33.5\% to zero as dispersion vanishes, and the filtered and oracle policies trace the same curve. The relation is convex: most of the value is gone once the urgency ratio falls below about 2.5, i.e.\ for $\beta$ above about 1.25. At the empirical values of Section~\ref{sec:beta}, $\beta\approx0.7$, the crisis saving lies between the 10.2\% at $\beta=0.75$ and the 16.8\% at $\beta=0.5$, about twice the base case.
+
+The all-paths column is not monotonic, for two reasons that the crisis column avoids. When regimes can switch during the program, impact \emph{levels} still differ across regimes at $\beta=2$, and a trader in a calm regime who may move into a costlier one gains by trading slightly faster now; this anticipation effect is what the regime-aware policy captures at $\beta=2$, and it is small in crisis starts, which are already in the costliest regime. And because the policies minimise the time-consistent criterion while MV uses the total variance, small regime-specific gains can turn into small losses on MV, as at $\beta=1.25$--$1.5$; on $J$, the criterion both policies minimise, the correctly specified regime-aware policy has a lower regret than the classic one at every $\beta$ between 0 and 2.5 (Table~\ref{tab:breakeven}).
+
+\subsection{Robustness}
+
+Table~\ref{tab:robust} varies the program length. Longer programs raise the value of regime information slightly from five to ten days, as the regime is more likely to change during the program; the ordering across $\beta$ is the same at every horizon. With the estimated regime drifts switched on (the policies ignore drift), the crisis saving at $\beta=1$ rises to 7.7--11.6\%, because selling faster in a crisis also avoids the negative crisis drift, so the drift-free figures are conservative for a seller. With $K=3$ the crisis regime absorbs part of the stressed regime and the crisis saving falls to 1.5--2.7\%; with $K=5$ it is 7.3--9.7\%, and on QQQ 4.1--6.0\%, all with intervals excluding zero. The full set of 27 configurations is in the Online Appendix.
+
+\begin{table}[ht]\centering
+\caption{Saving of RAC-filtered over AC-uncond by program length (\% of MV; all paths / crisis starts; 30,000 paths per cell)}\label{tab:robust}
+\small
+\begin{tabular}{lccc}\toprule
+Program length & $\beta=0$ & $\beta=1$ [95\% CI, crisis] & $\beta=2$\\\midrule
+5 days & 8.3 / 34.7 & 0.8 / 5.7 [4.0, 7.1] & 1.4 / 0.0\\
+10 days & 13.4 / 40.0 & 2.0 / 8.5 [6.7, 10.5] & 1.7 / $-0.1$\\
+20 days & 12.7 / 36.6 & 1.4 / 6.0 [3.6, 8.1] & 1.9 / 0.5\\\bottomrule
+\end{tabular}
+\end{table}

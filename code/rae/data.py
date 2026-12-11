@@ -31,6 +31,7 @@ def load_daily(ticker: str = "SPY", start: str = "2005-01-01", end: str = "2026-
         df = pd.DataFrame()
     if df is None or len(df) == 0:
         df = _yahoo_chart(ticker, start, end)
+        df = df.loc[df.index < pd.Timestamp(end)]   # end is exclusive, as in yfinance
     df = df[["Open", "High", "Low", "Close", "Volume"]].dropna()
     if len(df) == 0:
         raise RuntimeError(f"no data downloaded for {ticker}")

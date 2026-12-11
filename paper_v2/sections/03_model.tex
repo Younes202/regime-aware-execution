@@ -1,0 +1,69 @@
+\section{Model}\label{sec:model}
+
+\subsection{Setting and objective}
+
+A trader must sell $X$ shares over $D$ trading days of $n$ intervals each, $M=Dn$ steps in total; in the application $D=5$ and $n=13$ half-hour intervals, so $M=65$. Inventory $x_k$ starts at $x_0=X$, the trader sells $n_k$ shares at step $k$, and the program ends flat, $x_M=0$.
+
+\begin{assumption}[Regimes]\label{ass:regime}
+The market is in one of $K$ regimes $Z_k\in\{1,\dots,K\}$, constant within a trading day and switching between days according to a Markov chain with daily transition matrix $P$. Let $\Pi_k=P$ if step $k+1$ starts a new day and $\Pi_k=I$ otherwise.
+\end{assumption}
+
+\begin{assumption}[Prices and impact]\label{ass:price}
+The unaffected price follows $S_{k+1}=S_k+s(Z_k)\varepsilon_{k+1}$ with $\varepsilon_k$ i.i.d.\ standard normal and per-step volatility $s(z)>0$. Shares sold at step $k$ are executed at $S_k-\eta(Z_k)n_k$, where $\eta(z)>0$ is the temporary impact coefficient of regime $z$.
+\end{assumption}
+
+Permanent impact is omitted: with linear permanent impact its expected cost is the same for every strategy up to a correction of relative size $\gamma/(2\eta)$, and it is not identified by the daily data used here. Following the small-impact approximation of \citet[eq.~1.7]{almgren2012optimal}, the trader minimises the time-consistent mean--variance criterion that adds up conditional variances step by step,
+\begin{equation}\label{eq:objective}
+J=\E\Big[\sum_{k=0}^{M-1}\Big(\eta(Z_k)\,n_k^2+\lambda\, s(Z_k)^2\,x_{k+1}^2\Big)\Big],
+\end{equation}
+which reduces to the \citet{almgren2001optimal} objective with one regime. The same criterion is the reward of the RL agents in Section~\ref{sec:stress}.
+
+\subsection{The regime-aware policy}
+
+\begin{proposition}[Regime-aware policy]\label{prop:riccati}
+Under Assumptions~\ref{ass:regime}--\ref{ass:price} with an observed regime, the value function of \eqref{eq:objective} is $V_k(x,z)=A_k(z)x^2$ with $A_{M-1}(z)=\eta(z)$ and, for $k=M-2,\dots,0$,
+\begin{equation}\label{eq:c}
+c_k(z)=\lambda s(z)^2+\sum_{z'}\Pi_k(z,z')A_{k+1}(z'),\qquad A_k(z)=\frac{\eta(z)c_k(z)}{\eta(z)+c_k(z)}.
+\end{equation}
+The optimal sale is the fraction $f_k(z)=c_k(z)/(\eta(z)+c_k(z))$ of current inventory, $n_k^*=f_k(z)x_k$; at the last step the remaining inventory is sold.
+\end{proposition}
+
+\begin{proof}
+At the last step $V_{M-1}(x,z)=\eta(z)x^2$. If $V_{k+1}(x,z')=A_{k+1}(z')x^2$, selling $n$ at step $k$ leaves $y=x-n$ at total cost $\eta(z)(x-y)^2+c_k(z)y^2$, a strictly convex quadratic minimised at $y^*=\eta(z)x/(\eta(z)+c_k(z))$ with value $A_k(z)x^2$.
+\end{proof}
+
+The recursion is a scalar Riccati equation per regime, coupled at day boundaries; with $K=1$ it reproduces the discrete Almgren--Chriss trajectory exactly (verified to $10^{-9}$ in the code's unit tests). Its continuous-time counterpart, a system of coupled Riccati equations, is given in the Online Appendix.
+
+\subsection{When is the regime worth knowing?}
+
+\begin{proposition}[Urgency dispersion]\label{prop:kappa}
+Define the urgency of regime $z$ by $\kappa(z)^2=\lambda s(z)^2/\eta(z)$. If the regime does not change before the end of the program ($\Pi_k=I$), the optimal fraction $f_k(z)$ depends on $z$ only through $\kappa(z)$. In particular, if $\kappa(z)$ is the same in all regimes, the regime-aware policy coincides with the classic policy and knowing the regime has no value for the trading decision.
+\end{proposition}
+
+\begin{proof}
+With $\Pi_k=I$, write $a_k(z)=A_k(z)/\eta(z)$. Then $a_{M-1}=1$, $a_k=(\kappa^2+a_{k+1})/(1+\kappa^2+a_{k+1})$ and $f_k=(\kappa^2+a_{k+1})/(1+\kappa^2+a_{k+1})$, with $\kappa=\kappa(z)$ throughout.
+\end{proof}
+
+The proposition is elementary, and the role of $\kappa$ is not new: it is the time scale of \citet{almgren2001optimal}, and \citet{almgren2012optimal} expresses the adaptive policy in terms of its instantaneous value. What the proposition adds is a statement about \emph{value}: regime information is worth something only to the extent that urgency differs across regimes. When regimes can switch during the program, the continuation term in \eqref{eq:c} adds a correction of the order of the switching probability over the horizon, which is small for persistent regimes; the numerical results in Section~\ref{sec:value} include it.
+
+To connect urgency dispersion to market data, parametrise how impact scales with volatility:
+\begin{equation}\label{eq:beta}
+\eta(z)=\eta_0\Big(\frac{\sigma(z)}{\bar\sigma}\Big)^{\beta}
+\quad\Longrightarrow\quad
+\frac{\max_z\kappa(z)}{\min_z\kappa(z)}=\Big(\frac{\sigma_{\max}}{\sigma_{\min}}\Big)^{(2-\beta)/2}.
+\end{equation}
+The elasticity $\beta$ of impact to volatility, at a fixed order size, is therefore the single parameter that decides whether regime information has value. With $\beta=0$ (liquidity unaffected by volatility) urgency is proportional to volatility and dispersion is maximal among the cases with $\beta\ge0$; under a square-root law with constant volume, $\beta=1$ and urgency grows like $\sqrt{\sigma}$; with $\beta=2$ impact grows with variance, urgency is the same in every regime, and regime information is worthless; for $\beta>2$ the ordering reverses and the optimal policy trades \emph{more slowly} in a crisis. The coordinated-variation case of \citet{almgren2012optimal}, $\sigma^2\eta$ constant, is $\beta=-2$: liquidity improves with volatility and urgency disperses even more than at $\beta=0$. The empirically relevant range, in which impact rises with volatility, is $0<\beta<2$, and Section~\ref{sec:beta} argues that $\beta$ is below one for the S\&P~500.
+
+The same parameter governs model risk. A policy designed with an assumed $\hat\beta$ sets its regime response according to dispersion $(\sigma_{\max}/\sigma_{\min})^{(2-\hat\beta)/2}$. If the true $\beta$ is larger, the policy over-reacts: it accelerates in a crisis by more than the true urgency warrants and pays impact exactly when it is most expensive. Section~\ref{sec:stress} measures the break-even value of the true $\beta$ beyond which a regime-aware policy designed at $\hat\beta=1$ does worse than ignoring regimes altogether.
+
+\subsection{Partial information}
+
+The regime is not observed. The trader observes daily features $O_t$ (return and range-based volatility) and updates filtered probabilities by the forward recursion
+\begin{equation}\label{eq:filter}
+p_t(z)\propto \phi(O_t;\mu_z,\Sigma_z)\sum_{z'}p_{t-1}(z')P(z',z),
+\end{equation}
+with $\phi$ the Gaussian emission density of the HMM. The filtered regime-aware policy (RAC-filtered) sells the probability-weighted fraction
+\begin{equation}\label{eq:filtered}
+n_k=x_k\sum_z p_t(z)\,f_k(z).
+\end{equation}
+Because the value function is quadratic in inventory for every regime, the exact partial-information value function is also quadratic in $x$ with a coefficient that depends on the belief $p$; rule \eqref{eq:filtered} replaces the belief-optimal fraction by its linear interpolation across the vertices of the simplex, where the two coincide. The filter is close to a vertex on most days (Section~\ref{sec:data}), and the RL agents, which observe $p$ and can represent non-linear responses to it, do not improve on \eqref{eq:filtered} in any experiment.

@@ -1,0 +1,58 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\onehalfspacing
+\usepackage{xr}
+\externaldocument[OA-]{supplement}
+\graphicspath{{figures/}{../figures/}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+
+\title{When Is Regime Information Worth Anything in Optimal Execution?\\ Urgency Dispersion and the Volatility Elasticity of Impact}
+\author{Younes Sghyer\thanks{MSc in Financial Engineering, WorldQuant University. Code, data-processing scripts and all result files: \url{https://github.com/Younes202/regime-aware-execution}. All errors are mine.}}
+\date{Working paper -- December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent When is it worth knowing the market regime when executing a large order? In a regime-switching version of the Almgren--Chriss problem, solved exactly by a Riccati recursion per regime, the regime matters only through the dispersion of the optimal urgency $\kappa=\sqrt{\lambda\sigma^2/\eta}$ across regimes. With impact proportional to $\sigma^{\beta}$, that dispersion is set by a single parameter, the elasticity $\beta$ of impact to volatility, and regime information is worthless when $\beta=2$. Using four volatility regimes estimated by a hidden Markov model on 22 years of S\&P~500 data and a real-time filter, I show that the value of regime information is concentrated in crises and falls monotonically with $\beta$, that daily volume data and the metaorder literature place $\beta$ below one, and that $\beta$ is also the main source of model risk: errors in the regime structure are harmless, but a regime-aware policy loses to a regime-blind one once the true $\beta$ exceeds its design value by roughly 0.25 to 0.5. A shrinkage rule chosen out of sample by a minimax criterion controls this risk. %%RLABS%%
+
+\medskip\noindent\textbf{Keywords:} optimal execution; market impact; regime switching; hidden Markov models; model risk; reinforcement learning.
+
+\noindent\textbf{JEL:} G11, G12, C61, C63.
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_literature}
+\input{sections/03_model}
+\input{sections/04_data}
+\input{sections/05_value}
+\input{sections/06_stress}
+\input{sections/07_conclusion}
+
+\bibliographystyle{apalike}
+\bibliography{references}
+
+\end{document}
