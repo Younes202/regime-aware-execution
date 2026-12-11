@@ -1,25 +1,24 @@
-# Regime-Aware Optimal Execution
+# Regime information in optimal execution
 
-Code, results and paper for **"Regime-Aware Optimal Execution: Stochastic Control Benchmarks versus Reinforcement Learning under Model Misspecification"** (Younes Sghyer, working paper, December 2026).
+Code, results and paper for **"When Is Regime Information Worth Anything in Optimal Execution? Urgency Dispersion and the Volatility Elasticity of Impact"** (Younes Sghyer, working paper, December 2026).
 
-📄 Paper: [`paper/Sghyer_2026_Regime_Aware_Optimal_Execution.pdf`](paper/Sghyer_2026_Regime_Aware_Optimal_Execution.pdf)
+📄 Paper: [`paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_revised.pdf`](paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_revised.pdf)
+📄 Online appendix: [`paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_Online_Appendix.pdf`](paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_Online_Appendix.pdf)
 
-**Revised version (December 2026, branch `revision-blanco`):** *"When Is Regime Information Worth Anything in Optimal Execution? Urgency Dispersion and the Volatility Elasticity of Impact"*: source in [`paper_v2/`](paper_v2/) (`main.tex` + online appendix `supplement.tex`), changes listed in [`paper_v2/CHANGELOG_revision.md`](paper_v2/CHANGELOG_revision.md). The original `paper/` is unchanged.
+The first version, "Regime-Aware Optimal Execution: Stochastic Control Benchmarks versus Reinforcement Learning under Model Misspecification", is kept in [`paper/`](paper/). The changes are listed in [`paper_v2/CHANGELOG_revision.md`](paper_v2/CHANGELOG_revision.md).
 
 ## What the paper does
 
-A trader liquidates a large position over several days in a market whose volatility and liquidity switch between regimes. The paper
-
-1. estimates four market regimes (calm, normal, stressed, crisis) with a Gaussian hidden Markov model on 22 years of daily S&P 500 (SPY) data;
-2. solves the regime-switching discrete Almgren–Chriss problem exactly (quadratic value function, backward Riccati recursion per regime) and uses it through a real-time HMM filter;
-3. compares it on common random numbers with classic Almgren–Chriss, TWAP and PPO reinforcement-learning agents;
-4. stress-tests every policy in ten misspecified markets.
+A trader liquidates a large position over several days in a market whose volatility and liquidity switch between regimes. The paper asks when it is worth knowing the regime. Execution is simulated in a market calibrated to 22 years of daily S&P 500 (SPY) data, with four regimes estimated by a Gaussian hidden Markov model and used through a real-time filter.
 
 **Main findings**
 
-- The value of regime information is governed by the dispersion of the optimal urgency κ(z) = √(λσ(z)²/η(z)) across regimes: about 1–2% of the mean–variance objective on average, about 5–10% when a program starts in a crisis (base case), up to 35–40% if liquidity does not deteriorate with volatility, and zero if impact scales with variance.
-- With a correctly specified model, PPO learns a schedule within 0.2–1.7% of the analytical optimum but never beats it.
-- The regime-aware policy is robust to errors in the regime structure (persistence, volatility level, number of regimes) but fragile to a wrong elasticity of impact to volatility. Domain-randomised PPO agents reduce this fragility only partly and unreliably (median regret 13.3%, range 10.6–30.6% over five seeds, vs 17.6% for the regime-aware policy) and lose to it in 42 of 55 agent–market comparisons. A shrinkage rule between the classic and regime-aware policies controls the worst case better (7.9% worst-case regret).
+- Regime information is worth something only if the optimal urgency κ(z) = √(λσ(z)²/η(z)) differs across regimes. With impact proportional to σ^β, that dispersion is set by β, and it vanishes at β = 2.
+- For programs that start in a crisis, the regime-aware policy saves about a third of the mean–variance cost at β = 0, 10–17% at β = 0.75–0.5, about 5–6% in the base case β = 1 and nothing at β = 2. Averaged over all programs the base-case saving is below 1%.
+- Daily SPY and QQQ volume data imply β between about 0.25 and 0.9. These are ETF-level estimates, not estimates from actual orders.
+- Errors in the regime structure cost little; errors in β do not. At a true β of 2 the policy designed at β = 1 has a regret of 17.6%, against 3.1% for classic Almgren–Chriss.
+- A shrinkage weight chosen by minimax on separate tuning scenarios has a worst-case regret of 7.2% out of sample, against 9.1% for classic Almgren–Chriss and 19.7% for the full regime-aware policy (fresh paths).
+- PPO agents become robust to β only when they observe their realised costs (median regret 2.3% at β = 2), and they pay about 3% for it when the model is right.
 
 ## Repository layout
 
@@ -71,7 +70,7 @@ python code/experiments/step13_eval_cost_aware.py         # stress test incl. co
 ```
 @misc{sghyer2026regime,
   author = {Sghyer, Younes},
-  title  = {Regime-Aware Optimal Execution: Stochastic Control Benchmarks versus Reinforcement Learning under Model Misspecification},
+  title  = {When Is Regime Information Worth Anything in Optimal Execution? Urgency Dispersion and the Volatility Elasticity of Impact},
   year   = {2026},
   note   = {Working paper},
   url    = {https://github.com/Younes202/regime-aware-execution}

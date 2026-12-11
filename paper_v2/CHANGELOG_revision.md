@@ -176,3 +176,11 @@ Each pair of values comes from two independent path sets. A regime-aware policy 
 - **Walia, N. (2006), "Optimal trading: dynamic stock liquidation strategies", senior thesis, Princeton University.** Known only through the citation in Almgren (2012). The author's first name is not given.
 - **Cartea, Jaimungal & Penalva (2015), *Algorithmic and High-Frequency Trading*, Cambridge University Press.** Crossref returned no match, and the Google Books API was over its daily quota.
 - **Raffin et al. (2021), JMLR.** This is in `references.bib` but no longer cited in the paper, so it does not appear in the PDF.
+
+## Final check (11 December 2026)
+
+- **RL sentence (Section 3):** the RL agents do not improve on the filtered policy *when the model is correctly specified*. The earlier wording, "in any experiment", contradicted the stress-test table.
+- **Break-even margin:** the abstract, introduction, Section 6 and conclusion now say which yardstick the margin refers to: 0.25 to 0.5 on J and in crisis starts, below 0.2 on the all-paths mean-variance cost.
+- **Wording:** references to earlier versions of the paper removed from Sections 4 and 6.
+- **Bibliography:** ten entries that were never cited removed, including Raffin et al. (2021).
+- **README:** now presents the revised paper first.
