@@ -55,6 +55,11 @@ default locations (see `_paths.py`).
 | `note_tables.py` | the LaTeX of all the tables above | `notes/tables_2026-12-18.tex` |
 | `make_crsp_package.py` | none | the private CRSP extract (run by Iván only, from the full CRSP files) |
 
+The HMM is fitted by maximum likelihood: hmmlearn's default prior on the covariances
+(`covars_prior = 0.01`) is set to zero by `regimes_crsp.maximum_likelihood()`, which `replay.py
+--refit` also uses (21 Dec). `notes/ml_refit.md` compares the results before and after, and
+`notes/reframe_ewma.md` proposes how the replay result enters the paper.
+
 The non-linear robustness is not in the paper yet; `notes/nonlinear_impact.md` has the results
 and a proposal for how it could enter.
 

@@ -104,6 +104,8 @@ def models(F: pd.DataFrame, refit: bool) -> dict[str, RegimeModel]:
     files = {"oos": OUT / "replay_hmm_2005_15.json", "full": OUT / "replay_hmm_2005_25.json"}
     if refit or not all(f.exists() for f in files.values()):
         from rae.regimes import fit_hmm
+        from .regimes_crsp import maximum_likelihood
+        maximum_likelihood()
         X = F[["r", "lgk"]].to_numpy()
         _save(fit_hmm(X[F.index < SPLIT], 4, seeds=10), files["oos"])
         _save(fit_hmm(X, 4, seeds=10), files["full"])

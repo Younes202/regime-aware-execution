@@ -6,7 +6,10 @@ on CRSP SPY 2005-2025 (crsp_index.py). Writes, in results/, the same three files
 the paper's results/ (regime_params.json, regime_probs.csv, regimes_bic.csv); value_map,
 regime_beta, basket_map and theory_check read them from here.
 
-Needs hmmlearn (through rae.regimes).
+Needs hmmlearn (through rae.regimes). The fit is maximum likelihood: hmmlearn's GaussianHMM adds
+covars_prior = 0.01 to the scatter matrix of every state by default (a MAP estimate), which is not
+small next to daily return variances of about 1e-4. maximum_likelihood() sets it to zero without
+changing rae.regimes (found by Younes, 20-Dec; until then the saved fits had the prior).
 Run from the root of noax-research:  python -m academic.papers.regime_execution.regimes_crsp
 or from code/ in regime-aware-execution:  python -m blanco.regimes_crsp
 """
@@ -25,6 +28,14 @@ sys.path.insert(0, str(RAE / "code"))
 from rae.data import features  # noqa: E402
 from rae.regimes import forward_filter, select_k  # noqa: E402
 
+
+def maximum_likelihood() -> None:
+    """Make rae.regimes fit the HMM by maximum likelihood (no prior on the covariances)."""
+    import functools
+    import rae.regimes as rr
+    from hmmlearn.hmm import GaussianHMM
+    rr.GaussianHMM = functools.partial(GaussianHMM, covars_prior=0.0)
+
 OUT = HERE / "results"
 
 
@@ -32,6 +43,7 @@ def main() -> None:
     F = features(load_daily("SPY", report=True))
     X = F[["r", "lgk"]].to_numpy()
     print(f"SPY daily obs: {len(F)} from {F.index[0].date()} to {F.index[-1].date()}")
+    maximum_likelihood()
     best, table = select_k(X, ks=(1, 2, 3, 4), seeds=10)
     table.to_csv(OUT / "regimes_bic.csv")
     print(table.round(1)); print(f"BIC picks K = {best.k}")
