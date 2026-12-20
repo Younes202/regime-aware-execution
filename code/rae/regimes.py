@@ -48,7 +48,8 @@ def fit_hmm(X: np.ndarray, k: int, seeds: int = 10, random_state: int = 0) -> Re
     rng = np.random.RandomState(random_state)
     for s in range(seeds):
         m = GaussianHMM(n_components=k, covariance_type="full", n_iter=500, tol=1e-5,
-                        random_state=int(rng.randint(1e9)))
+                        random_state=int(rng.randint(1e9)),
+                        covars_prior=0.0)   # maximum likelihood; the default 0.01 is a MAP prior
         try:
             m.fit(X)
             ll = m.score(X)
