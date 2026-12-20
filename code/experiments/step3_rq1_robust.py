@@ -17,17 +17,17 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
-from rae.rq1 import run  # noqa: E402
+from rae.rq1 import BETA_BASE, run  # noqa: E402
 
 RES, FIG = ROOT / "results", ROOT / "figures"
 configs = []
 for days in (5, 10, 20):
-    for beta in (0.0, 1.0, 2.0):
+    for beta in (0.0, BETA_BASE, 2.0):
         for drift in (False, True):
             configs.append(dict(asset="SPY", K=4, days=days, beta=beta, drift=drift))
-    configs.append(dict(asset="SPY", K=3, days=days, beta=1.0, drift=False))
-    configs.append(dict(asset="SPY", K=5, days=days, beta=1.0, drift=False))
-    configs.append(dict(asset="QQQ", K=4, days=days, beta=1.0, drift=False))
+    configs.append(dict(asset="SPY", K=3, days=days, beta=BETA_BASE, drift=False))
+    configs.append(dict(asset="SPY", K=5, days=days, beta=BETA_BASE, drift=False))
+    configs.append(dict(asset="QQQ", K=4, days=days, beta=BETA_BASE, drift=False))
 
 rows = []
 t0 = time.time()
@@ -55,13 +55,13 @@ for ax, drift in zip(axes, (False, True)):
 fig.tight_layout(); fig.savefig(FIG / "rq1_robust_heatmap.png", dpi=150)
 
 fig, ax = plt.subplots(figsize=(7, 4))
-b = base[(base.beta == 1.0) & (~base.drift)].sort_values("days")
+b = base[(base.beta == BETA_BASE) & (~base.drift)].sort_values("days")
 for pol, mk in (("RAC-filtered", "o-"), ("RAC-oracle", "s--"), ("AC-start", "^:")):
     ax.errorbar(b.days, b[f"all_{pol}_saving_pct"],
                 yerr=[b[f"all_{pol}_saving_pct"] - b[f"all_{pol}_ci_lo"], b[f"all_{pol}_ci_hi"] - b[f"all_{pol}_saving_pct"]],
                 fmt=mk, capsize=3, label=pol)
 ax.axhline(0, color="grey", lw=0.8)
 ax.set_xlabel("program length (days)"); ax.set_ylabel("MV objective saving vs AC (%)")
-ax.set_title("Value of regime information by horizon (all paths, beta=1)"); ax.legend()
+ax.set_title("Value of regime information by horizon (all paths, beta=0.7)"); ax.legend()
 fig.tight_layout(); fig.savefig(FIG / "rq1_horizon.png", dpi=150)
 print("done", f"{time.time()-t0:.0f}s")

@@ -1,4 +1,4 @@
-"""Step 1: estimate market regimes on SPY daily data (2005-2026) and select K by BIC.
+"""Step 1: estimate market regimes on SPY daily data (CRSP, 2005-2025) and select K by BIC.
 
 Outputs: results/regimes_bic.csv, results/regime_params.json, results/regime_probs.csv,
 figures/regimes_spy.png
@@ -15,8 +15,10 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
-from rae.data import features, load_daily  # noqa: E402
+from blanco.crsp_index import load_daily  # noqa: E402
+from rae.data import features  # noqa: E402
 from rae.regimes import forward_filter, select_k  # noqa: E402
+from rae.rq1 import regime_fit  # noqa: E402
 
 RES, FIG = ROOT / "results", ROOT / "figures"
 RES.mkdir(exist_ok=True); FIG.mkdir(exist_ok=True)
@@ -26,7 +28,9 @@ F = features(df)
 X = F[["r", "lgk"]].to_numpy()
 print(f"SPY daily obs: {len(F)} from {F.index[0].date()} to {F.index[-1].date()}")
 
-best, table = select_k(X, ks=(1, 2, 3, 4), seeds=10)
+_, table = select_k(X, ks=(1, 2, 3, 4), seeds=10)
+best = regime_fit("SPY", 4)                 # the frozen fit (see rae.rq1.SPY4_FIT)
+table.loc[4] = [best.loglik, best.bic]
 table.to_csv(RES / "regimes_bic.csv")
 print(table.round(1))
 print(f"BIC picks K = {best.k}")

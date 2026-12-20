@@ -17,13 +17,13 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 from rae.execution import Market, _stationary, collapse, sell_fractions, simulate  # noqa: E402
-from rae.rq1 import build, mv  # noqa: E402
+from rae.rq1 import BETA_BASE, BURN_IN, build, mv  # noqa: E402
 
-hmm, pi, prog, mkt, em = build("SPY", 4, 5, 1.0, False)
+hmm, pi, prog, mkt, em = build("SPY", 4, 5, BETA_BASE, False)
 lam_bps = prog.lam * prog.X * prog.S0 / 1e4
 sig_d = hmm.daily_vol
 sig_bar = float(np.sqrt(np.sum(_stationary(hmm.transmat) * sig_d ** 2)))
-eta0 = mkt.eta / (sig_d / sig_bar)
+eta0 = mkt.eta / (sig_d / sig_bar) ** BETA_BASE
 
 
 def mk(b):
@@ -44,7 +44,7 @@ for seed in (101, 202):
             for k, v in pols_for(design).items():
                 P[f"{k}|{tag}"] = v
         P["Oracle"] = {"kind": "oracle", "f": sell_fractions(mt, prog)}
-        sim = simulate(mt, prog, P, n_paths=20_000, emission=em, burn_in=20, seed=seed)
+        sim = simulate(mt, prog, P, n_paths=20_000, emission=em, burn_in=BURN_IN, seed=seed)
         cr = sim.start_regime == mt.K - 1
         o_mv, o_J, o_c = mv(sim.shortfall["Oracle"], lam_bps), sim.J["Oracle"].mean(), mv(sim.shortfall["Oracle"][cr], lam_bps)
         for name in P:

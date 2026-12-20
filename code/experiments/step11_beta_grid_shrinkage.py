@@ -1,6 +1,6 @@
 """Revision (points 4 and 5b): break-even beta and an out-of-sample choice of the shrinkage weight.
 
-All policies are designed for the ASSUMED market (SPY, K=4, beta=1). The TRUE market differs only
+All policies are designed for the ASSUMED market (SPY, K=4, beta=0.7). The TRUE market differs only
 in the liquidity exponent beta_true (impact eta0 * (sigma(z)/sigma_bar)^beta_true).
 
 (A) Break-even beta: regret vs the true-market oracle of AC-uncond (w=0), RAC-filtered (w=1) and the
@@ -8,8 +8,8 @@ in the liquidity exponent beta_true (impact eta0 * (sigma(z)/sigma_bar)^beta_tru
 (B) Shrinkage weight chosen WITHOUT using the evaluation scenarios:
       tuning set     : beta_true in {0, 0.2, ..., 2.0}, paths seed TUNE_SEED
       criteria       : minimax regret over the tuning grid; Bayes (expected regret) under
-                       prior N(0.9, 0.3^2) truncated to [0, 2.5] (centred on the SPY estimates
-                       0.83-0.94) and under Uniform[0, 2]
+                       prior N(0.7, 0.3^2) truncated to [0, 2.5] (centred on the base
+                       case) and under Uniform[0, 2]
       evaluation set : fresh paths (seed EVAL_SEED), held-out beta_true in {0.1, 0.3, ..., 2.5}
                        and the eleven RQ3 markets
 Outputs: results/rev_beta_grid.csv, results/rev_shrink_choice.csv, results/rev_shrink_eval.csv,
@@ -30,17 +30,17 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 from rae.execution import Market, _stationary, collapse, sell_fractions, simulate  # noqa: E402
 from rae.misspec import SCENARIOS, true_market  # noqa: E402
-from rae.rq1 import build, mv  # noqa: E402
+from rae.rq1 import BETA_BASE, BURN_IN, build, mv  # noqa: E402
 
 RES, FIG = ROOT / "results", ROOT / "figures"
 N_PATHS, TUNE_SEED, EVAL_SEED = 20_000, 101, 202
 W_GRID = np.round(np.arange(0, 1.0001, 0.05), 2)
 
-hmm, pi, prog, mkt, em = build("SPY", 4, 5, 1.0, False)
+hmm, pi, prog, mkt, em = build("SPY", 4, 5, BETA_BASE, False)
 lam_bps = prog.lam * prog.X * prog.S0 / 1e4
 sig_d = hmm.daily_vol
 sig_bar = float(np.sqrt(np.sum(_stationary(hmm.transmat) * sig_d ** 2)))
-eta0 = mkt.eta / (sig_d / sig_bar)
+eta0 = mkt.eta / (sig_d / sig_bar) ** BETA_BASE
 f_rac = sell_fractions(mkt, prog)
 f_ac = np.repeat(sell_fractions(collapse(mkt, pi), prog)[:, :1], mkt.K, axis=1)
 
@@ -53,7 +53,7 @@ def regrets(mkt_t, em_t, seed):
     P = {f"w={w:g}": {"kind": "filtered", "f": w * f_rac + (1 - w) * f_ac, "model": mkt, "emission": em}
          for w in W_GRID}
     P["Oracle-true"] = {"kind": "oracle", "f": sell_fractions(mkt_t, prog)}
-    sim = simulate(mkt_t, prog, P, n_paths=N_PATHS, emission=em_t, burn_in=20, seed=seed)
+    sim = simulate(mkt_t, prog, P, n_paths=N_PATHS, emission=em_t, burn_in=BURN_IN, seed=seed)
     orc = mv(sim.shortfall["Oracle-true"], lam_bps)
     crisis = sim.start_regime == mkt_t.K - 1
     out = {}
@@ -88,13 +88,13 @@ print("break-even beta_true (RAC regret = AC regret):", np.round(cross, 3))
 # ---- (B) choose w on the tuning set only
 T = g[g.split == "tune"].pivot(index="beta_true", columns="w", values="regret_pct")
 w_minimax = float(T.max(0).idxmin())
-pri_n = norm.pdf(T.index, 0.9, 0.3); pri_n /= pri_n.sum()
+pri_n = norm.pdf(T.index, BETA_BASE, 0.3); pri_n /= pri_n.sum()
 pri_u = np.where(T.index <= 2.0, 1.0, 0.0); pri_u /= pri_u.sum()
 w_bayes_n = float((T.mul(pri_n, axis=0)).sum(0).idxmin())
 w_bayes_u = float((T.mul(pri_u, axis=0)).sum(0).idxmin())
 choice = pd.DataFrame([
     {"criterion": "minimax over beta in [0,2]", "w": w_minimax, "tune_worst_regret": T[w_minimax].max()},
-    {"criterion": "Bayes, prior N(0.9,0.3^2)", "w": w_bayes_n, "tune_expected_regret": (T[w_bayes_n] * pri_n).sum()},
+    {"criterion": "Bayes, prior N(0.7,0.3^2)", "w": w_bayes_n, "tune_expected_regret": (T[w_bayes_n] * pri_n).sum()},
     {"criterion": "Bayes, prior U[0,2]", "w": w_bayes_u, "tune_expected_regret": (T[w_bayes_u] * pri_u).sum()},
 ])
 choice.to_csv(RES / "rev_shrink_choice.csv", index=False)
@@ -127,7 +127,7 @@ for w, ls in ((0.0, "-"), (1.0, "-"), (w_minimax, "--"), (w_bayes_n, ":")):
     ax.plot(s.index, s.values, ls, marker="o", ms=3, label=lab)
 for c in cross:
     ax.axvline(c, color="grey", lw=0.8)
-ax.axvline(1.0, color="k", lw=0.6, ls=":")
-ax.set_xlabel(r"true elasticity of impact to volatility $\beta$ (policies designed at $\beta=1$)")
+ax.axvline(BETA_BASE, color="k", lw=0.6, ls=":")
+ax.set_xlabel(r"true elasticity of impact to volatility $\beta$ (policies designed at $\hat\beta=0.7$)")
 ax.set_ylabel("regret vs true-market oracle (%)")
 ax.legend(fontsize=8); fig.tight_layout(); fig.savefig(FIG / "rev_beta_breakeven.png", dpi=200)

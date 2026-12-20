@@ -1,6 +1,6 @@
 """RQ2: does a PPO agent trained in the calibrated simulator beat the regime-aware DP policy?
 
-Base market: SPY, K=4, 5-day program, beta=1 (impact proportional to vol), no drift.
+Base market: SPY, K=4, 5-day program, beta=0.7 (BETA_BASE), no drift.
 Trains PPO (stable-baselines3) for each seed, then evaluates all policies on the SAME
 30,000 simulated paths (common random numbers) with paired-bootstrap 95% CIs.
 
@@ -26,14 +26,15 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 from rae.env import ExecutionEnv, policy_fn_from_sb3  # noqa: E402
 from rae.execution import simulate  # noqa: E402
-from rae.rq1 import boot_saving, build, mv, policies_for  # noqa: E402
+from rae.rq1 import BETA_BASE, BURN_IN, boot_saving, build, mv, policies_for  # noqa: E402
 
 TIMESTEPS = int(sys.argv[1]) if len(sys.argv) > 1 else 400_000
 N_SEEDS = int(sys.argv[2]) if len(sys.argv) > 2 else 3
 RES, FIG, MOD = ROOT / "results", ROOT / "figures", ROOT / "models"
 MOD.mkdir(exist_ok=True)
+TAG = "" if TIMESTEPS >= 1_000_000 else f"_{TIMESTEPS // 1000}k"     # short runs do not overwrite
 
-hmm, pi, prog, mkt, em = build("SPY", K=4, days=5, beta=1.0, drift=False)
+hmm, pi, prog, mkt, em = build("SPY", K=4, days=5, beta=BETA_BASE, drift=False)
 lam_bps = prog.lam * prog.X * prog.S0 / 1e4
 check_env(ExecutionEnv(mkt, prog, em, seed=0))
 
@@ -68,19 +69,19 @@ for seed in range(N_SEEDS):
                 seed=seed, verbose=0)
     cb = EpCost()
     model.learn(total_timesteps=TIMESTEPS, callback=cb)
-    model.save(MOD / f"ppo_seed{seed}")
+    model.save(MOD / f"ppo_seed{seed}" if not TAG else f"short{TAG}_seed{seed}")
     for r in cb.rows:
         r["seed"] = seed
     curves += cb.rows
     models.append(model)
     print(f"seed {seed} trained in {time.time()-t0:.0f}s; last train MV cost {cb.rows[-1]['mv_cost_bps']:.2f} bps", flush=True)
-pd.DataFrame(curves).to_csv(RES / "rq2_learning_curves.csv", index=False)
+pd.DataFrame(curves).to_csv(RES / f"rq2_learning_curves{TAG}.csv", index=False)
 
 # ---------------------------------------------------------------- evaluation on common paths
 pols = policies_for(mkt, prog, pi, em)
 for s, m in enumerate(models):
     pols[f"PPO-seed{s}"] = {"kind": "rl", "fn": policy_fn_from_sb3(m, prog.M), "model": mkt, "emission": em}
-sim = simulate(mkt, prog, pols, n_paths=30_000, emission=em, burn_in=20, seed=11)
+sim = simulate(mkt, prog, pols, n_paths=30_000, emission=em, burn_in=BURN_IN, seed=11)
 
 K = mkt.K
 crisis = sim.start_regime == K - 1
@@ -92,7 +93,7 @@ for name in pols:
         rows.append({"policy": name, "subset": subset, "mv_bps": mv(sf, lam_bps), "mean_bps": sf.mean(),
                      "std_bps": sf.std(ddof=1), "saving_vs_AC_pct": est, "ci_lo": lo, "ci_hi": hi})
 summary = pd.DataFrame(rows)
-summary.to_csv(RES / "rq2_summary.csv", index=False)
+summary.to_csv(RES / f"rq2_summary{TAG}.csv", index=False)
 print(summary.pivot(index="policy", columns="subset", values="saving_vs_AC_pct").round(2))
 
 # PPO vs RAC-filtered (paired)
@@ -110,7 +111,7 @@ ref = summary[(summary.subset == "all")].set_index("policy")["mv_bps"]
 ax.axhline(ref["RAC-filtered"], color="k", ls="--", label="RAC-filtered (eval)")
 ax.set_xlabel("training steps"); ax.set_ylabel("train episode cost (MV criterion, bps)")
 ax.set_title("PPO learning curves"); ax.legend(fontsize=8)
-fig.tight_layout(); fig.savefig(FIG / "rq2_learning_curves.png", dpi=150)
+fig.tight_layout(); fig.savefig(FIG / f"rq2_learning_curves{TAG}.png", dpi=150)
 
 fig, ax = plt.subplots(figsize=(8, 4.5))
 t = np.arange(prog.M + 1) / prog.spd
@@ -118,5 +119,5 @@ for name in ["TWAP", "AC-uncond", "RAC-filtered"] + [f"PPO-seed{s}" for s in ran
     ax.plot(t, sim.inventory[name], label=name, lw=1.2 if name.startswith("PPO") else 1.8)
 ax.set_xlabel("days"); ax.set_ylabel("mean inventory left"); ax.legend(fontsize=8)
 ax.set_title("Average liquidation path: PPO vs analytical policies")
-fig.tight_layout(); fig.savefig(FIG / "rq2_inventory.png", dpi=150)
+fig.tight_layout(); fig.savefig(FIG / f"rq2_inventory{TAG}.png", dpi=150)
 print(f"done in {time.time()-t0:.0f}s")

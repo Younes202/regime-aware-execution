@@ -17,14 +17,14 @@ sys.path.insert(0, str(ROOT / "code"))
 from rae.env import ExecutionEnv  # noqa: E402
 from rae.execution import _stationary  # noqa: E402
 from rae.misspec import randomized_market  # noqa: E402
-from rae.rq1 import build  # noqa: E402
+from rae.rq1 import BETA_BASE, build  # noqa: E402
 
 TIMESTEPS = int(sys.argv[1]) if len(sys.argv) > 1 else 2_000_000
 N_SEEDS = int(sys.argv[2]) if len(sys.argv) > 2 else 2
 FIRST_SEED = int(sys.argv[3]) if len(sys.argv) > 3 else 0   # to add seeds without retraining old ones
 MOD = ROOT / "models"; MOD.mkdir(exist_ok=True)
 
-hmm, pi, prog, mkt, em = build("SPY", K=4, days=5, beta=1.0, drift=False)
+hmm, pi, prog, mkt, em = build("SPY", K=4, days=5, beta=BETA_BASE, drift=False)
 sig_d = hmm.daily_vol
 sig_bar = float(np.sqrt(np.sum(_stationary(hmm.transmat) * sig_d ** 2)))
 sampler = randomized_market(mkt, sig_d, sig_bar)

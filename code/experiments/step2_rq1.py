@@ -22,56 +22,31 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
-from rae.data import features, load_daily  # noqa: E402
-from rae.execution import (Emission, Market, Program, _stationary, collapse,  # noqa: E402
-                           sell_fractions, simulate, summarize)
-from rae.regimes import fit_hmm  # noqa: E402
+from rae.execution import simulate, summarize  # noqa: E402
+from rae.rq1 import BETA_BASE, BURN_IN, build, policies_for  # noqa: E402
 
 RES, FIG = ROOT / "results", ROOT / "figures"
 N_PATHS = 50_000
 NAMES = ["Calm", "Normal", "Stressed", "Crisis"]
 
-# ---------------------------------------------------------------- regimes (same fit as step 1)
-F = features(load_daily("SPY"))
-hmm = fit_hmm(F[["r", "lgk"]].to_numpy(), k=4, seeds=10)
-K = hmm.k
-pi = _stationary(hmm.transmat)
-
-# ---------------------------------------------------------------- calibration
-prog = Program(X=1.0, S0=100.0, days=5, spd=13)
-M = prog.M
-sig_d = hmm.daily_vol                             # daily return vol per regime
+# ---------------------------------------------------------------- regimes and calibration (rae.rq1)
+hmm, pi, prog, mkt, em = build("SPY", 4, 5, BETA_BASE, False)
+K, M = hmm.k, prog.M
+sig_d = hmm.daily_vol
 sig_bar = np.sqrt(np.sum(pi * sig_d ** 2))
-s = prog.S0 * sig_d / np.sqrt(prog.spd)            # per-step price vol
-q_part = 0.10                                     # participation: 10% of daily volume per day
-cost_frac = 1.0 * sig_bar * np.sqrt(q_part)        # square-root law (Y = 1) for the average market
-eta0 = cost_frac * prog.S0 * M / prog.X            # so that TWAP temp. cost = cost_frac (avg market)
-eta = eta0 * sig_d / sig_bar                       # impact scales with volatility (sqrt law)
-s_bar = np.sqrt(np.sum(pi * s ** 2)); eta_bar = float(np.sum(pi * eta))
-kappa = 2.0 / M                                    # urgency: kappa*T = 2 in the average market
-prog.lam = 2 * (np.cosh(kappa) - 1) * eta_bar / s_bar ** 2
+q_part, cost_frac = 0.10, sig_bar * np.sqrt(0.10)
+s, eta = mkt.s, mkt.eta
 lam_bps = prog.lam * prog.X * prog.S0 / 1e4
-
-mkt = Market(s=s, eta=eta, P=hmm.transmat)
 calib = {"days": prog.days, "steps_per_day": prog.spd, "participation": q_part,
          "twap_cost_avg_bps": 1e4 * cost_frac, "eta_by_regime": eta.tolist(),
-         "step_vol_price_by_regime": s.tolist(), "lambda": prog.lam, "lambda_bps": lam_bps,
+         "step_vol_price_by_regime": s.tolist(), "lambda": prog.lam, "beta": BETA_BASE, "eta0": cost_frac * prog.S0 * M, "eta_bar": float(pi @ eta), "lambda_bps": lam_bps,
          "stationary": pi.tolist(), "annual_vol_pct": (100 * sig_d * np.sqrt(252)).tolist()}
 (RES / "rq1_calibration.json").write_text(json.dumps(calib, indent=2))
 
 # ---------------------------------------------------------------- policies
-f_rac = sell_fractions(mkt, prog)                                   # (M, K)
-f_unc = sell_fractions(collapse(mkt, pi), prog)[:, 0]               # (M,)
-f_start = np.stack([sell_fractions(collapse(mkt, np.eye(K)[z]), prog)[:, 0] for z in range(K)])
-em = Emission(means=hmm.means, covars=hmm.covars)
-policies = {
-    "TWAP": {"kind": "twap"},
-    "AC-uncond": {"kind": "static", "f": f_unc},
-    "AC-start": {"kind": "start", "f_by_regime": f_start},
-    "RAC-filtered": {"kind": "filtered", "f": f_rac, "model": mkt, "emission": em},
-    "RAC-oracle": {"kind": "oracle", "f": f_rac},
-}
-sim = simulate(mkt, prog, policies, n_paths=N_PATHS, emission=em, burn_in=20, seed=7)
+policies = policies_for(mkt, prog, pi, em)
+f_rac = policies["RAC-oracle"]["f"]
+sim = simulate(mkt, prog, policies, n_paths=N_PATHS, emission=em, burn_in=BURN_IN, seed=7)
 
 # ---------------------------------------------------------------- results
 rows = []

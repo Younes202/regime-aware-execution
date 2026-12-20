@@ -22,12 +22,13 @@ from scipy.stats import multivariate_normal
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
-from rae.data import features, load_daily  # noqa: E402
+from blanco.crsp_index import load_daily  # noqa: E402
+from rae.data import features  # noqa: E402
 from rae.env import fraction_from_action  # noqa: E402
 from rae.execution import _stationary, collapse, sell_fractions, simulate  # noqa: E402
 from rae.misspec import true_market  # noqa: E402
 from rae.regimes import forward_filter  # noqa: E402
-from rae.rq1 import boot_saving, build, mv, policies_for, regime_fit  # noqa: E402
+from rae.rq1 import BETA_BASE, BURN_IN, boot_saving, build, mv, policies_for, regime_fit  # noqa: E402
 
 RES, FIG = ROOT / "results", ROOT / "figures"
 NAMES = ["Calm", "Normal", "Stressed", "Crisis"]
@@ -40,9 +41,9 @@ for beta in np.round(np.arange(0, 2.01, 0.25), 2):
     kappa2 = prog.lam * mkt.s ** 2 / mkt.eta
     disp = float(np.sqrt(kappa2.max() / kappa2.min()))          # ratio of max to min urgency
     cv = float(np.sqrt(np.sum(pi * (np.sqrt(kappa2) - np.sum(pi * np.sqrt(kappa2))) ** 2)) / np.sum(pi * np.sqrt(kappa2)))
-    pols = policies_for(mkt, prog, pi, em)
+    pols = policies_for(mkt, prog, pi, em, float(beta))
     pols = {k: pols[k] for k in ("AC-uncond", "RAC-filtered", "RAC-oracle")}
-    sim = simulate(mkt, prog, pols, n_paths=30_000, emission=em, burn_in=20, seed=31)
+    sim = simulate(mkt, prog, pols, n_paths=30_000, emission=em, burn_in=BURN_IN, seed=31)
     cr = sim.start_regime == 3
     r = {"beta": beta, "kappa_ratio_max_min": disp, "kappa_cv": cv}
     for sub, m in (("all", np.ones(len(cr), bool)), ("crisis", cr)):
@@ -107,10 +108,10 @@ print("\ncrisis episodes:\n", ep.to_string(index=False))
 # ------------------------------------------------------------------ (c) per-regime, 10 and 20 days
 rows = []
 for days in (5, 10, 20):
-    hmm, pi, prog, mkt, em = build("SPY", 4, days, 1.0, False)
+    hmm, pi, prog, mkt, em = build("SPY", 4, days, BETA_BASE, False)
     lam_bps = prog.lam * prog.X * prog.S0 / 1e4
     pols = policies_for(mkt, prog, pi, em)
-    sim = simulate(mkt, prog, pols, n_paths=40_000, emission=em, burn_in=20, seed=41)
+    sim = simulate(mkt, prog, pols, n_paths=40_000, emission=em, burn_in=BURN_IN, seed=41)
     for z in range(4):
         m = sim.start_regime == z
         for name in pols:
@@ -121,7 +122,7 @@ pr = pd.DataFrame(rows); pr.to_csv(RES / "extra_per_regime_horizons.csv", index=
 print("\nper regime MV (bps):\n", pr.pivot_table(index=["days", "start"], columns="policy", values="mv_bps").round(2))
 
 # ------------------------------------------------------------------ (d) shrinkage policy
-hmm, pi, prog, mkt, em = build("SPY", 4, 5, 1.0, False)
+hmm, pi, prog, mkt, em = build("SPY", 4, 5, BETA_BASE, False)
 lam_bps = prog.lam * prog.X * prog.S0 / 1e4
 sig_d = hmm.daily_vol; sig_bar = float(np.sqrt(np.sum(_stationary(hmm.transmat) * sig_d ** 2)))
 f_rac = sell_fractions(mkt, prog); f_unc = sell_fractions(collapse(mkt, pi), prog)[:, :1]
@@ -132,7 +133,7 @@ for sc in ("base", "impact_x0.5", "impact_x2", "beta0", "beta2", "persist_short"
     for w in (0.25, 0.5, 0.75, 1.0):
         P[f"Shrink-{w:g}"] = {"kind": "filtered", "f": w * f_rac + (1 - w) * f_unc, "model": mkt, "emission": em}
     P["Oracle-true"] = {"kind": "oracle", "f": sell_fractions(mt, prog)}
-    sim = simulate(mt, prog, P, n_paths=20_000, emission=et, burn_in=20, seed=21)
+    sim = simulate(mt, prog, P, n_paths=20_000, emission=et, burn_in=BURN_IN, seed=21)
     orc = mv(sim.shortfall["Oracle-true"], lam_bps)
     for name in P:
         if name != "Oracle-true":

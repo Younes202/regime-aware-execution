@@ -21,20 +21,20 @@ from rae.env import policy_fn_from_sb3  # noqa: E402
 from rae.env_cost import policy_fn_from_sb3_cost  # noqa: E402
 from rae.execution import Market, _stationary, sell_fractions, simulate  # noqa: E402
 from rae.misspec import SCENARIOS, true_market  # noqa: E402
-from rae.rq1 import boot_saving, build, mv, policies_for  # noqa: E402
+from rae.rq1 import BETA_BASE, BURN_IN, boot_saving, build, mv, policies_for  # noqa: E402
 
 RES, MOD = ROOT / "results", ROOT / "models"
 N_PATHS = 20_000
 NOISE_SD = 0.5
 
-hmm, pi, prog, mkt, em = build("SPY", K=4, days=5, beta=1.0, drift=False)
+hmm, pi, prog, mkt, em = build("SPY", K=4, days=5, beta=BETA_BASE, drift=False)
 lam_bps = prog.lam * prog.X * prog.S0 / 1e4
 sig_d = hmm.daily_vol
 sig_bar = float(np.sqrt(np.sum(_stationary(hmm.transmat) * sig_d ** 2)))
-eta0 = mkt.eta / (sig_d / sig_bar)
+eta0 = mkt.eta / (sig_d / sig_bar) ** BETA_BASE
 
 base = policies_for(mkt, prog, pi, em)
-pols = {k: base[k] for k in ("AC-uncond", "RAC-filtered")}
+pols = {k: base[k] for k in ("AC-uncond", "AC-EWMA", "RAC-filtered")}
 for s in range(5):
     pols[f"PPO-robust-s{s}"] = {"kind": "rl", "model": mkt, "emission": em,
                                 "fn": policy_fn_from_sb3(PPO.load(MOD / f"ppo_robust_seed{s}.zip", device="cpu"), prog.M)}
@@ -45,7 +45,7 @@ for s in range(5):
 
 def run(mkt_t, em_t, seed, tag, pair_rows, rows):
     P = dict(pols); P["Oracle-true"] = {"kind": "oracle", "f": sell_fractions(mkt_t, prog)}
-    sim = simulate(mkt_t, prog, P, n_paths=N_PATHS, emission=em_t, burn_in=20, seed=seed)
+    sim = simulate(mkt_t, prog, P, n_paths=N_PATHS, emission=em_t, burn_in=BURN_IN, seed=seed)
     orc = mv(sim.shortfall["Oracle-true"], lam_bps)
     for name in P:
         rows.append({"market": tag, "policy": name, "mv_bps": mv(sim.shortfall[name], lam_bps),
@@ -66,7 +66,7 @@ pd.DataFrame(rows).to_csv(RES / "rev_cost_eval.csv", index=False)
 pd.DataFrame(pair).to_csv(RES / "rev_cost_pairwise.csv", index=False)
 
 grows = []
-for b in (0.0, 0.5, 1.0, 1.5, 2.0, 2.5):
+for b in (0.0, 0.5, 0.7, 1.0, 1.5, 2.0, 2.5):
     run(Market(s=mkt.s, eta=eta0 * (sig_d / sig_bar) ** b, P=mkt.P), em, 202, f"beta_true={b:g}", None, grows)
     print(f"[{time.time()-t0:4.0f}s] beta {b}", flush=True)
 pd.DataFrame(grows).to_csv(RES / "rev_cost_beta_grid.csv", index=False)

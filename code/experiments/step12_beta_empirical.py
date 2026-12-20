@@ -22,7 +22,8 @@ import statsmodels.api as sm
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
-from rae.data import features, load_daily  # noqa: E402
+from blanco.crsp_index import load_daily  # noqa: E402
+from rae.data import features  # noqa: E402
 
 
 def nw(y, x, lags):
