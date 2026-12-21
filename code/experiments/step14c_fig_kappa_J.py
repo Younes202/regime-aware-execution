@@ -18,7 +18,8 @@ for a, t in zip(ax, ("Crisis starts", "All paths")):
     a.axhline(0, color="grey", lw=0.8); a.set_xlabel(r"urgency ratio $\max\kappa/\min\kappa$")
     a.set_ylabel("saving over AC-uncond on $J$ (%)"); a.set_title(t); a.legend()
 for x, b, y in zip(ka.kappa_ratio, ka.beta, ka["crisis_RAC-filtered"]):
-    ax[0].annotate(f"beta={b:g}", (x, y), fontsize=7, textcoords="offset points", xytext=(4, 4))
+    if b <= 1.0 or b == 2.0:
+        ax[0].annotate(r"$\beta=%g$" % b, (x, y), fontsize=7, textcoords="offset points", xytext=(4, 6) if b < 2 else (2, 10))
 fig.tight_layout()
 fig.savefig(ROOT / "figures" / "rev2_kappa_dispersion_J.png", dpi=150)
 print("saved")

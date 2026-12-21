@@ -1,0 +1,56 @@
+Model is not converging.  Current: 15407.131687128389 is not greater than 15407.519311365406. Delta is -0.38762423701700754
+Model is not converging.  Current: 15598.401902802394 is not greater than 15598.568781914222. Delta is -0.16687911182816606
+Model is not converging.  Current: 15654.183639316549 is not greater than 15654.543365494605. Delta is -0.3597261780560075
+Model is not converging.  Current: 15654.63179936647 is not greater than 15654.78216298461. Delta is -0.15036361813872645
+Model is not converging.  Current: 15398.494792048123 is not greater than 15398.634082865186. Delta is -0.13929081706373836
+Model is not converging.  Current: 15657.733343915457 is not greater than 15657.78543317981. Delta is -0.05208926435261674
+policies: ['TWAP', 'AC-uncond', 'RAC-filtered', 'PPO-base-s0', 'PPO-robust-s0', 'PPO-cost-s0', 'PPO-base-s1', 'PPO-robust-s1', 'PPO-cost-s1', 'PPO-base-s2', 'PPO-robust-s2', 'PPO-cost-s2', 'PPO-robust-s3', 'PPO-cost-s3', 'PPO-robust-s4', 'PPO-cost-s4']
+[   19s] base
+[   39s] impact_x0.5
+[   62s] impact_x2
+[   85s] beta0
+[  106s] beta2
+[  121s] persist_short
+[  136s] persist_long
+[  152s] vol_x0.8
+[  172s] vol_x1.2
+Model is not converging.  Current: 15300.89330921507 is not greater than 15300.973035253759. Delta is -0.07972603868984152
+Model is not converging.  Current: 15297.660722221719 is not greater than 15297.690286151463. Delta is -0.029563929743744666
+Model is not converging.  Current: 15303.615529219966 is not greater than 15303.881822748106. Delta is -0.26629352814052254
+Model is not converging.  Current: 15298.27824847087 is not greater than 15298.285551083492. Delta is -0.007302612622879678
+Model is not converging.  Current: 15303.755323019723 is not greater than 15303.812009183193. Delta is -0.05668616347065836
+Model is not converging.  Current: 15305.879031103825 is not greater than 15306.260788922968. Delta is -0.38175781914287654
+Model is not converging.  Current: 15304.296048311551 is not greater than 15304.951663291627. Delta is -0.6556149800762796
+Model is not converging.  Current: 15299.071058796291 is not greater than 15299.16079980045. Delta is -0.08974100415798603
+Model is not converging.  Current: 15306.201494589055 is not greater than 15306.355059248359. Delta is -0.1535646593038109
+[  193s] K3_true
+Model is not converging.  Current: 15691.97774158108 is not greater than 15692.007878273236. Delta is -0.030136692155792844
+Model is not converging.  Current: 15743.17339666079 is not greater than 15743.801557151359. Delta is -0.6281604905689164
+Model is not converging.  Current: 15658.059088735643 is not greater than 15658.113734341568. Delta is -0.05464560592554335
+Model is not converging.  Current: 15277.331128152751 is not greater than 15277.687728770912. Delta is -0.35660061816088273
+Model is not converging.  Current: 15714.054462299882 is not greater than 15714.143600964622. Delta is -0.08913866473994858
+Model is not converging.  Current: 15737.644228737809 is not greater than 15737.92058309848. Delta is -0.2763543606706662
+[  240s] K5_true
+[  255s] beta 0.0
+[  270s] beta 0.5
+[  284s] beta 1.0
+[  298s] beta 1.5
+[  312s] beta 2.0
+[  326s] beta 2.5
+minimax w on J: 0.9 worst tuning regret 4.737
+done in 450s
+group          AC-uncond  Oracle-true  PPO-base  ...  w=0.2  w=0.3  w=0.65
+market                                           ...                      
+base                2.30          0.0      1.22  ...   1.58   1.29    0.61
+impact_x0.5         8.04          0.0      6.03  ...   7.04   6.62    5.59
+impact_x2           3.55          0.0      2.83  ...   3.01   2.81    2.40
+beta0              10.33          0.0      5.23  ...   8.82   8.14    6.08
+beta2               0.66          0.0      6.89  ...   1.21   1.58    3.24
+persist_short       1.68          0.0      1.47  ...   1.16   0.97    0.59
+persist_long        2.63          0.0      1.09  ...   1.79   1.45    0.61
+vol_x0.8            2.56          0.0      1.32  ...   1.91   1.64    1.01
+vol_x1.2            4.19          0.0      2.15  ...   3.23   2.83    1.84
+K3_true             1.40          0.0      1.91  ...   0.96   0.80    0.56
+K5_true             2.76          0.0      1.25  ...   1.93   1.59    0.77
+
+[11 rows x 10 columns]
