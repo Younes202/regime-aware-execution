@@ -1,0 +1,19 @@
+% From Blanco's note_tables.py (18 Dec 2026). Do not edit by hand.
+\begin{table}[ht]\centering\small
+\caption{Elasticity of impact to volatility across market regimes}\label{tab:regimebeta}
+\resizebox{\textwidth}{!}{\begin{tabular}{lccccccccc}
+\toprule
+& \multicolumn{6}{c}{Turnover} & \multicolumn{3}{c}{Amihud}\\\cmidrule(lr){2-7}\cmidrule(lr){8-10}
+NYSE size deciles & Pooled & C$\to$N & N$\to$S & S$\to$C & Crisis $-$ rest & Wald & Pooled & Crisis $-$ rest & Wald\\
+\midrule
+1 & 1.03 (0.04) & 0.85 & 1.26 & 0.97 & $-$0.09 (0.11) & 4.5 & 0.70 (0.21) & $-$0.36 (0.44) & 4.6 \\
+2--3 & 0.76 (0.02) & 0.65 & 0.74 & 0.82 & 0.13 (0.05) & 8.2 & 0.67 (0.05) & $-$0.02 (0.12) & 0.7 \\
+4--7 & 0.73 (0.02) & 0.66 & 0.71 & 0.77 & 0.09 (0.03) & 7.8 & 0.66 (0.04) & $-$0.11 (0.08) & 2.4 \\
+8--10 & 0.71 (0.01) & 0.66 & 0.71 & 0.74 & 0.06 (0.03) & 5.5 & 0.63 (0.04) & $-$0.21 (0.08) & 7.0 \\
+All & 0.81 (0.02) & 0.70 & 0.83 & 0.83 & 0.06 (0.04) & 5.9 & 0.67 (0.06) & $-$0.17 (0.14) & 5.7 \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{0.95\textwidth}\footnotesize\smallskip
+$\beta$ estimated on stock $\times$ year $\times$ regime cells, CRSP daily 2005--2024 (246,824 cells with at least 5 days, 9,482 stocks), regime = most likely filtered regime of the SPY HMM. Each log outcome is regressed on regime dummies within stock-year; the elasticity between two regimes is the ratio of the jumps in the outcome and in log volatility (Parkinson), so the regime dummies act as instruments. Turnover: $\beta=1-\delta e$ with $\delta=\tfrac12$; Amihud: ratio for an order fixed in shares. C, N, S: calm, normal, stressed. Pooled: 2SLS with all three dummies. Crisis $-$ rest: S$\to$C minus the mean of the other two segments. Wald: equality of the three segment $\beta$s, $\chi^2_2$ (5\% critical value 5.99). Standard errors clustered by stock and by year-regime.
+\end{minipage}
+\end{table}

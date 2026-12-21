@@ -1,0 +1,60 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\onehalfspacing
+\usepackage{placeins}
+\usepackage{xr}
+\externaldocument[OA-]{supplement}
+\graphicspath{{figures/}}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+
+\title{Impact Elasticity and the Value of Regime Information in Optimal Execution}
+\author{Iv\'an Blanco\thanks{CUNEF Universidad. Email: \href{mailto:ivan.blanco@cunef.edu}{\mbox{ivan.blanco@cunef.edu}}.}\\[6pt] Younes Sghyer\thanks{MSc in Financial Engineering, WorldQuant University. Email: \href{mailto:sghyeryounes@gmail.com}{\mbox{sghyeryounes@gmail.com}}. Code, data-processing scripts and all result files: \url{https://github.com/Younes202/regime-aware-execution}.}}
+\date{Working paper -- December 2026}
+
+\setlength{\emergencystretch}{2em}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent When is it worth knowing the market regime when executing a large order? In a regime-switching Almgren--Chriss model, regime information matters only through the dispersion of the optimal urgency across regimes, and with impact proportional to $\sigma^\beta$ that dispersion is governed by the elasticity $\beta$ of impact to volatility. We derive the value of regime information in closed form, show that a policy designed at $\hat\beta$ beats the regime-blind policy up to about the midpoint between $\hat\beta$ and 2, and extend both results to baskets, where diversification raises the value and widens this margin. Using CRSP daily data, with volatility regimes estimated by a hidden Markov model on the S\&P~500 over 2005--2025, we find that $\beta$ is about 0.7 for large stocks and close to one for the smallest, and that it is close to stable across regimes. The value of regime information is therefore concentrated in large stocks, in diversified baskets and in programs that start in a crisis, where it reaches 7\% of the expected execution cost for a single large stock and 14\% for a basket of 20; under square-root impact these become ranges of 4--9\% and 9--18\%, increasing in the size of the order. In an out-of-sample replay over 2016--2025, a policy estimated on 2005--2015 keeps about three quarters of the predicted value and the break-even $\beta$ it predicts holds. A schedule re-solved daily at a simple volatility forecast does about as well and stops paying at a similar $\beta$, which suggests that the condition extends to execution schedules that respond to volatility, while the regime model is what makes the value and the break-even computable in advance.
+
+\medskip\noindent\textbf{Keywords:} optimal execution; market impact; regime switching; hidden Markov models; model risk; reinforcement learning.
+
+\noindent\textbf{JEL:} G11, G14, C61, C63.
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_literature}
+\input{sections/03_model}
+\input{sections/04_data}
+\input{sections/05_value}
+\input{sections/06_oos}
+\input{sections/07_risk}
+\input{sections/08_conclusion}
+
+\bibliographystyle{apalike}
+\bibliography{references}
+
+\end{document}

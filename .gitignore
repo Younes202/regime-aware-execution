@@ -36,3 +36,13 @@ paper_v2/*.fdb_latexmk
 logs/
 paper_v2/main.pdf
 paper_v2/supplement.pdf
+
+# Current paper: LaTeX build files
+paper_v3/*.aux
+paper_v3/*.log
+paper_v3/*.blg
+paper_v3/*.bbl
+paper_v3/*.out
+paper_v3/*.xdv
+paper_v3/main.pdf
+paper_v3/supplement.pdf

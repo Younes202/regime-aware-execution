@@ -1,0 +1,23 @@
+% From Blanco's note_tables.py (18 Dec 2026). Do not edit by hand.
+\begin{table}[ht]\centering\small
+\caption{Historical replay by start regime and episode}\label{tab:replaywin}
+\begin{tabular}{lcccc}
+\toprule
+Window & Programs & AC, $J$ (bp) & Regime-aware (\%) & EWMA (\%)\\
+\midrule
+Starts in calm & 1,376 & 28 & 4.95 & 4.91 \\
+Starts in normal & 704 & 45 & 1.86 & 1.86 \\
+Starts in stressed & 374 & 71 & $-$0.64 & $-$0.58 \\
+Starts in crisis & 56 & 222 & 7.87 & 5.41 \\
+\midrule
+Volmageddon, Feb 2018 & 22 & 71 & $-$4.08 & $-$4.09 \\
+Q4 2018 sell-off & 63 & 72 & $-$1.33 & $-$1.26 \\
+COVID, Feb--Apr 2020 & 51 & 216 & 9.39 & 5.11 \\
+2022 bear market & 209 & 69 & $-$0.33 & $-$0.14 \\
+Tariff shock, Apr 2025 & 22 & 140 & 3.66 & $-$3.48 \\
+\bottomrule
+\end{tabular}
+\begin{minipage}{0.95\textwidth}\footnotesize\smallskip
+Saving over classic AC on realised $J$ for programs starting in each window; design as in Table~\ref{tab:replay}. Start regime: most likely filtered regime at the previous close. $J$ in the paper's bp convention (linear impact calibrated at 10\% participation).
+\end{minipage}
+\end{table}

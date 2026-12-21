@@ -1,0 +1,9 @@
+# main.tex and supplement.tex cite each other's sections and tables (package xr).
+# This compiles the other file once so that its labels are available.
+add_cus_dep('tex', 'aux', 0, 'other_document');
+sub other_document {
+    my $base = $_[0];
+    return 0 if $base eq $root_filename;
+    system("pdflatex -interaction=nonstopmode -draftmode \"$base.tex\"");
+    return (-e "$base.aux") ? 0 : 1;
+}

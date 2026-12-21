@@ -1,10 +1,3 @@
-% Revision of 11 Dec 2026: every journal entry re-checked against Crossref (DOIs added where
-% missing) and every arXiv entry against the arXiv API. Entries that could not be checked
-% against a database are marked "not database-verified" below.
-% Bibliography checked on 4 Dec 2026: journal articles against Crossref, arXiv preprints against
-% DataCite (arXiv DOIs 10.48550/arXiv.*). Entries without a DOI note are standard references
-% (books, classic articles) whose details were not changed. Almgren et al. (2005) appeared in
-% Risk magazine, which Crossref does not index; it is cited as commonly referenced.
 
 @article{bertsimas1998optimal,
   author = {Bertsimas, Dimitris and Lo, Andrew W.},
@@ -25,8 +18,6 @@
   title = {Direct estimation of equity market impact},
   journal = {Risk},
   year = {2005}, volume = {18}, number = {7}, pages = {58--62}}
-% not database-verified: Risk magazine is not indexed by Crossref; the paper is cited with the
-% same details by Bacry et al. (2015) and Almgren (2012).
 
 @book{cartea2015algorithmic,
   author = {Cartea, {\'A}lvaro and Jaimungal, Sebastian and Penalva, Jos{\'e}},
@@ -148,10 +139,12 @@
   year = {2017}, volume = {8}, number = {1}, pages = {635--671},
   doi = {10.1137/16M106282X}}
 
-@misc{robustac2012,
+@article{robustac2012,
   author = {Schied, Alexander},
   title = {Robust strategies for optimal order execution in the {A}lmgren--{C}hriss framework},
-  year = {2012}, howpublished = {arXiv preprint arXiv:1204.2717}}
+  journal = {Applied Mathematical Finance},
+  year = {2013}, volume = {20}, number = {3}, pages = {264--286},
+  doi = {10.1080/1350486X.2012.683963}}
 
 @misc{robustrl2025elliptic,
   author = {Ma, Shaocong and Huang, Heng},
@@ -200,7 +193,6 @@
   author = {Walia, N.},
   title = {Optimal Trading: Dynamic Stock Liquidation Strategies},
   year = {2006}, howpublished = {Senior thesis, Princeton University}}
-% not database-verified: known only through the citation in Almgren (2012), reference [15].
 
 @article{toth2011anomalous,
   author = {T{\'o}th, Bence and Lemp{\'e}ri{\`e}re, Yves and Deremble, Cyril and de Lataillade, Joachim and Kockelkoren, Julien and Bouchaud, Jean-Philippe},
@@ -227,7 +219,7 @@
   author = {Sato, Yuki and Kanazawa, Kiyoshi},
   title = {Strict universality of the square-root law in price impact across stocks: A complete survey of the {T}okyo {S}tock {E}xchange},
   journal = {Physical Review Letters},
-  year = {2025}, volume = {135}, number = {25},
+  year = {2025}, volume = {135}, number = {25}, pages = {257401},
   doi = {10.1103/65jz-81kv}}
 
 @article{bucci2019impact,
@@ -236,3 +228,69 @@
   journal = {Quantitative Finance},
   year = {2019}, volume = {19}, number = {11}, pages = {1763--1766},
   doi = {10.1080/14697688.2019.1622768}}
+
+@article{garleanu2013dynamic,
+  author = {G{\^a}rleanu, Nicolae and Pedersen, Lasse Heje},
+  title = {Dynamic trading with predictable returns and transaction costs},
+  journal = {Journal of Finance}, year = {2013}, volume = {68}, number = {6}, pages = {2309--2340},
+  doi = {10.1111/jofi.12080}}
+
+@article{kyle2016market,
+  author = {Kyle, Albert S. and Obizhaeva, Anna A.},
+  title = {Market microstructure invariance: Empirical hypotheses},
+  journal = {Econometrica}, year = {2016}, volume = {84}, number = {4}, pages = {1345--1404},
+  doi = {10.3982/ECTA10486}}
+
+@article{lorenz2011mean,
+  author = {Lorenz, Julian and Almgren, Robert},
+  title = {Mean--variance optimal adaptive execution},
+  journal = {Applied Mathematical Finance}, year = {2011}, volume = {18}, number = {5}, pages = {395--422},
+  doi = {10.1080/1350486X.2011.560707}}
+
+@article{basak2010dynamic,
+  author = {Basak, Suleyman and Chabakauri, Georgy},
+  title = {Dynamic mean-variance asset allocation},
+  journal = {Review of Financial Studies}, year = {2010}, volume = {23}, number = {8}, pages = {2970--3016},
+  doi = {10.1093/rfs/hhq028}}
+
+@article{anand2013institutional,
+  author = {Anand, Amber and Irvine, Paul and Puckett, Andy and Venkataraman, Kumar},
+  title = {Institutional trading and stock resiliency: Evidence from the 2007--2009 financial crisis},
+  journal = {Journal of Financial Economics}, year = {2013}, volume = {108}, number = {3}, pages = {773--797},
+  doi = {10.1016/j.jfineco.2013.01.007}}
+
+@article{hameed2010stock,
+  author = {Hameed, Allaudeen and Kang, Wenjin and Viswanathan, S.},
+  title = {Stock market declines and liquidity},
+  journal = {Journal of Finance}, year = {2010}, volume = {65}, number = {1}, pages = {257--293},
+  doi = {10.1111/j.1540-6261.2009.01529.x}}
+
+@misc{frazzini2018trading,
+  author = {Frazzini, Andrea and Israel, Ronen and Moskowitz, Tobias J.},
+  title = {Trading costs},
+  year = {2018}, howpublished = {Working paper, SSRN 3229719},
+  doi = {10.2139/ssrn.3229719}}
+
+@article{karpoff1987relation,
+  author = {Karpoff, Jonathan M.},
+  title = {The relation between price changes and trading volume: A survey},
+  journal = {Journal of Financial and Quantitative Analysis}, year = {1987}, volume = {22}, number = {1}, pages = {109--126},
+  doi = {10.2307/2330874}}
+
+@article{almgren2003optimal,
+  author = {Almgren, Robert},
+  title = {Optimal execution with nonlinear impact functions and trading-enhanced risk},
+  journal = {Applied Mathematical Finance}, year = {2003}, volume = {10}, number = {1}, pages = {1--18},
+  doi = {10.1080/135048602100056}}
+
+@article{parkinson1980extreme,
+  author = {Parkinson, Michael},
+  title = {The extreme value method for estimating the variance of the rate of return},
+  journal = {Journal of Business}, year = {1980}, volume = {53}, number = {1}, pages = {61--65},
+  doi = {10.1086/296071}}
+
+@article{cameron2011robust,
+  author = {Cameron, A. Colin and Gelbach, Jonah B. and Miller, Douglas L.},
+  title = {Robust inference with multiway clustering},
+  journal = {Journal of Business \& Economic Statistics}, year = {2011}, volume = {29}, number = {2}, pages = {238--249},
+  doi = {10.1198/jbes.2010.07136}}

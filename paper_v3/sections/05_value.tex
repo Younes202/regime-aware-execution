@@ -1,0 +1,63 @@
+\section{Where regime information pays}\label{sec:value}
+
+\subsection{Design and calibration}
+
+Per-step volatility is $s(z)=S_0\sigma_d(z)/\sqrt{n}$, with $\sigma_d(z)$ the daily volatility of regime $z$. The impact level $\eta_0$, the impact at the root-mean-square volatility $\bar\sigma$, is set with the square-root law and a unit prefactor: a TWAP execution of half a day's volume over five days (10\% participation) at impact $\eta_0$ costs $\bar\sigma\sqrt{0.10}$ of notional, 37.8~bp. Regime-specific impact follows \eqref{eq:beta}, with $\beta=0.7$ in the base case, the value measured for the index and large stocks in Section~\ref{sec:crsp}. Throughout, the \emph{average market} has the stationary averages $\bar s^2=\sum_z\pi(z)s(z)^2$ and $\bar\eta=\sum_z\pi(z)\eta(z)$; it is the market of the classic policy AC-uncond. Because impact is convex in volatility for $\beta>0$, $\bar\eta$ (20.2 at $\beta=0.7$) is below $\eta_0$ (24.6), and TWAP costs 31.0~bp in the average market. Risk aversion is set so that $\kappa M=2$ in the average market, a moderate front-loading. Impact level and risk aversion are held fixed across regimes and horizons: they describe the market and the trader, not the program.
+
+All policies sell the same order in the same simulated market and differ only in the fraction of remaining inventory they sell at each step. TWAP sells $X/M$ per step. AC-uncond is the classic Almgren--Chriss policy for the average market defined above, the benchmark of a desk that ignores regimes and the reference in all comparisons. RAC-filtered is the regime-aware policy used through the real-time filter, \eqref{eq:filtered}; RAC-oracle observes the true regime and bounds what regime information can achieve. AC-EWMA re-solves the classic policy each morning at an exponentially weighted forecast of volatility, the benchmark of a desk that tracks volatility without a regime model. Each Monte Carlo path draws 60 burn-in days that warm up the filter, then a five-day program; regimes switch at day boundaries, and at each close the filter is updated with the realised return and a range-volatility draw from its conditional distribution. Every policy runs on the same paths (common random numbers). The yardstick is the criterion \eqref{eq:objective} that every policy minimises, $J$, in basis points of the order's notional, estimated as the mean over paths of the realised impact cost plus the risk term; 95\% intervals come from the paired per-path differences. The Online Appendix reports the same comparisons on the mean--variance objective of the shortfall, $\mathrm{MV}=\overline{\mathrm{IS}}+\lambda_{\mathrm{bp}}\widehat\Var(\mathrm{IS})$, which also contains the variance from random regime switches that $J$ does not target; the conclusions are the same.
+
+\subsection{The index}
+
+\begin{table}[ht]\centering
+\caption{Criterion $J$ by starting regime, base case $\beta=0.7$ (bp; 50,000 five-day programs)}\label{tab:rq1regime}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrr}\toprule
+ & & & & & & \multicolumn{2}{c}{Saving over AC-uncond}\\\cmidrule(lr){7-8}
+Start regime & TWAP & AC-uncond & AC-EWMA & RAC-filtered & RAC-oracle & AC-EWMA & RAC-filtered [95\% CI]\\\midrule
+Calm & 25.38 & 25.25 & 24.54 & 24.32 & 24.30 & 2.8\% & 3.7\% [3.6, 3.8]\\
+Normal & 47.36 & 46.37 & 45.70 & 45.30 & 45.11 & 1.5\% & 2.3\% [2.2, 2.4]\\
+Stressed & 99.54 & 87.50 & 88.67 & 87.99 & 87.19 & $-1.3$\% & $-0.6$\% [$-0.6$, $-0.5$]\\
+Crisis & 401.48 & 312.18 & 295.74 & 287.10 & 281.83 & 5.3\% & 8.0\% [7.8, 8.3]\\
+\midrule
+All & 71.31 & 63.36 & 62.29 & 61.45 & 60.90 & 1.7\% & 3.0\% [2.9, 3.1]\\
+\bottomrule
+\end{tabular}}\\[4pt]
+\footnotesize Saving: reduction of $J$ relative to AC-uncond.
+\end{table}
+
+Table~\ref{tab:rq1regime} shows the base case. Averaged over all starting conditions the regime-aware policy lowers the criterion by 3.0\%, because most days are calm or normal and the classic policy is close to right there. The value is concentrated in crises: a program that starts in the crisis regime saves 8.0\%, by front-loading the sale. The real-time filter recovers 83\% of the oracle's crisis gain. A classic policy re-solved daily at an EWMA volatility forecast gets about half to two thirds of the way (5.3\% in crisis starts, 1.7\% on all paths); Section~\ref{sec:oos} returns to this comparison on historical data. The remaining gap comes from the information available to the filter: it is updated at the close, so a program that starts on the first day of a crisis trades that day with the previous day's belief, and about 12\% of crisis days are labelled stressed in real time; this is also why the filtered policy loses slightly in stressed starts. Under linear impact, costs in basis points scale in proportion to the order size while the percentage savings do not depend on it. In the paper's convention, linear impact calibrated at 10\% participation, the reference order of half a day's volume saves 25.1~bp in a crisis start, and an order of 1--5\% of daily volume 0.5--2.5~bp; this convention understates the saving of smaller orders by a factor $\sqrt{0.5/q}$ for an order of $q$ days of volume. With the square-root law calibrated at the order's own size, a crisis-start program of 5\% of daily volume saves about 10~bp in SPY (Table~\ref{tab:valuemap}). Either way, the saving arrives in the few weeks per decade in which execution costs are largest.
+
+Proposition~\ref{prop:kappa} predicts that the value of regime information should fall as urgency becomes uniform across regimes, which by \eqref{eq:beta} means as $\beta$ rises to 2, and Proposition~\ref{prop:value} says at what rate. Figure~\ref{fig:kappa} and Online Appendix Table~\ref{OA-tab:kappagrid} test this. We vary $\beta$ from 0 to 2, so that the crisis-to-calm urgency ratio falls from 9.2 to one, and recompute both policies for each $\beta$, with risk aversion recalibrated so that $\kappa M=2$ in the average market at every $\beta$ (the policies are correctly specified here; misspecification is the subject of Section~\ref{sec:risk}).
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{rev2_kappa_dispersion_J.png}
+\caption{Saving of the regime-aware policies over classic Almgren--Chriss on $J$ against the dispersion of urgency across regimes, with 95\% intervals. Left: crisis starts; right: all paths.}\label{fig:kappa}
+\end{figure}
+
+The saving falls with $\beta$ from more than a quarter of the cost in crisis starts (28\%), and 8.2\% on all paths, to the timing channel at $\beta=2$, and the filtered and oracle policies trace the same curve. The relation is convex: most of the value is gone once the urgency ratio falls below about 2.3, i.e.\ for $\beta$ above about 1.25. Over the range measured for the index and large stocks in Section~\ref{sec:crsp}, $\beta\approx0.5$--$0.75$, the crisis saving is 7--12\%; at $\beta=1$ it is 3\%. The small positive value at $\beta=2$ is the second channel of Remark~\ref{rem:switch}: with switching regimes, impact \emph{levels} still differ across regimes when urgencies are equal, and the regime-aware policy times them. Regime information is worthless at $\beta=2$ only when regimes are persistent. Online Appendix~\ref{OA-app:theory} compares these numbers with the closed form of Proposition~\ref{prop:value} and the exact recursion, and reports the same comparison by program length.
+
+\subsection{By stock size}\label{sec:valuemap}
+
+The index is the asset where execution matters least. To see where regime information pays in the cross-section, we measure each stock's volatility in each of the four market regimes (its Parkinson range volatility on the days of that regime, CRSP 2005--2024), combine it with the $\beta$ of its NYSE size decile from Table~\ref{tab:crsp}, and compute the value of regime information stock by stock with the exact recursion.
+
+\input{tables/valuemap}
+
+Table~\ref{tab:valuemap} shows that the value rises with size, for two reasons that reinforce each other: $\beta$ falls, from about 1.0 in decile~1 to 0.74 in decile~10, and large stocks move more with the market regime, the ratio of crisis to calm volatility going from 1.8 in decile~1 to 3.7 in decile~10. For programs that start in a crisis the saving over classic Almgren--Chriss goes from 0.9\% in decile~1 to 6.5\% in decile~10 (0.5\% and 7.4\% with the Amihud $\beta$); on all paths it goes from 0.2\% to 1.7\%. SPY measured the same way gives 9.70\% in crisis starts at $\beta=0.7$, against 9.73\% with the HMM's own volatilities, so the stock-level method reproduces the index numbers. With the square-root law calibrated at the order's own size, a crisis-start program of 5\% of daily volume saves about 7~bp in decile~10 and 10~bp in SPY.
+
+\subsection{Baskets}\label{sec:baskets}
+
+Section~\ref{sec:basket} showed that a basket sold as one program has more urgency dispersion than its stocks, because its risk follows systematic volatility while its impact follows the stocks' own volatility. We measure both profiles decile by decile from the mean variance and mean pairwise covariance of stocks in each regime, so no baskets are drawn. Correlations rise from about 0.10 on calm days to about 0.5 in crises (Online Appendix Table~\ref{OA-tab:basketmoments}), so the volatility of a large-cap basket rises nine times from calm to crisis and that of a single stock four times.
+
+\input{tables/baskets}
+
+Table~\ref{tab:baskets} shows the effect. In crisis starts a single large stock saves 6.8\%, a basket of 20 large stocks 13.9\% and a basket of 100 14.7\%; for microcaps the saving goes from 1.0\% for one stock to 11.9\% for 100. Most of the gain arrives by 20 stocks, except in the smallest decile. Diversification also widens the margin for error in $\beta$: the break-even for a policy designed at $\hat\beta=0.7$ rises from 1.17--1.25 for one stock to 1.45--1.80 for 20 stocks and 1.48--2.07 for a whole decile. The results assume a common schedule for all stocks, equal dollar weights, the same impact level for every stock and baskets within a decile. One implication for index orders: a basket of 100 large caps gains more than SPY modelled as one asset (15\% against 10\% in crisis starts), because the model lets SPY's impact follow SPY's own volatility. If an ETF's impact follows the volatility of its constituents, as creation and redemption suggest, the basket number is the relevant one.
+
+\subsection{Non-linear impact}\label{sec:nonlinear}
+
+The model has linear temporary impact, a cost per step proportional to $n^2$, while the metaorder evidence is closer to a square root, a cost proportional to $n^{3/2}$. We repeat the exercise with a cost $\eta_p(z)\,n^p$ for $p$ between $3/2$ and 2. The level is set so that a TWAP of the reference order, half a day's volume over five days, costs the same for every $p$; regimes, $\beta$ and risk aversion are unchanged. The value function is no longer quadratic, so both policies are solved by dynamic programming on an inventory grid, with the regime observed. At $p=2$ this reproduces the exact recursion (9.78\% against 9.73\% in crisis starts for the index). With $p<2$ impact grows more slowly than risk as the order grows, so a smaller order is less urgent and the results depend on order size.
+
+\input{tables/nonlinear}
+
+\input{tables/nonlinearbaskets}
+
+Tables~\ref{tab:nonlinear} and~\ref{tab:nonlinearbaskets} show that the message holds and that the percentages become ranges. With square-root impact, a program that starts in a crisis saves between 4\% (5\% of a day's volume) and 9\% (half a day's volume) for one large stock, against 7\% with linear impact, and between 9\% and 18\% for a basket of 20 large stocks, against 14\%. Intermediate powers lie in between. The value still falls with $\beta$, and the break-even for $\hat\beta=0.7$ moves from 1.16 to between 1.09 and 1.21 for the index on all starts. It stays above the measured $\beta$ for large stocks and for every basket of 20 stocks or more in the table. The margin is thinnest for small orders in a single microcap, with a break-even of 1.06 in crisis starts against a measured $\beta$ of 1.02.

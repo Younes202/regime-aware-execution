@@ -1,38 +1,44 @@
-# Regime information in optimal execution
+# Impact elasticity and the value of regime information in optimal execution
 
-Code, results and paper for **"When Is Regime Information Worth Anything in Optimal Execution? Urgency Dispersion and the Volatility Elasticity of Impact"** (Younes Sghyer, working paper, December 2026).
+Code, aggregate results and paper for **"Impact Elasticity and the Value of Regime Information in Optimal Execution"** (Iván Blanco and Younes Sghyer, working paper, December 2026).
 
-📄 Paper: [`paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_revised.pdf`](paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_revised.pdf)
-📄 Online appendix: [`paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_Online_Appendix.pdf`](paper_v2/Sghyer_2026_Regime_Information_Optimal_Execution_Online_Appendix.pdf)
+📄 Paper: [`paper_v3/Blanco_Sghyer_2026_Impact_Elasticity_Regime_Information.pdf`](paper_v3/Blanco_Sghyer_2026_Impact_Elasticity_Regime_Information.pdf)
+📄 Online appendix: [`paper_v3/Blanco_Sghyer_2026_Online_Appendix.pdf`](paper_v3/Blanco_Sghyer_2026_Online_Appendix.pdf)
 
-The first version, "Regime-Aware Optimal Execution: Stochastic Control Benchmarks versus Reinforcement Learning under Model Misspecification", is kept in [`paper/`](paper/). The changes are listed in [`paper_v2/CHANGELOG_revision.md`](paper_v2/CHANGELOG_revision.md).
+This is a working draft (21 December 2026) and will change. The first version of the paper, "Regime-Aware Optimal Execution: Stochastic Control Benchmarks versus Reinforcement Learning under Model Misspecification", is kept in [`paper/`](paper/); the second version is in the git history (`paper_v2/`, before 21 December 2026).
 
 ## What the paper does
 
-A trader liquidates a large position over several days in a market whose volatility and liquidity switch between regimes. The paper asks when it is worth knowing the regime. Execution is simulated in a market calibrated to 22 years of daily S&P 500 (SPY) data, with four regimes estimated by a Gaussian hidden Markov model and used through a real-time filter.
+A trader liquidates a large position over several days in a market whose volatility and liquidity switch between regimes. The paper asks when it is worth knowing the regime. Four regimes are estimated by a Gaussian hidden Markov model on daily SPY data from CRSP, 2005–2025, and used through a real-time filter.
 
 **Main findings**
 
-- Regime information is worth something only if the optimal urgency κ(z) = √(λσ(z)²/η(z)) differs across regimes. With impact proportional to σ^β, that dispersion is set by β, and it vanishes at β = 2.
-- For programs that start in a crisis, the regime-aware policy saves about a third of the mean–variance cost at β = 0, 10–17% at β = 0.75–0.5, about 5–6% in the base case β = 1 and nothing at β = 2. Averaged over all programs the base-case saving is below 1%.
-- Daily SPY and QQQ volume data imply β between about 0.25 and 0.9. These are ETF-level estimates, not estimates from actual orders.
-- Errors in the regime structure cost little; errors in β do not. At a true β of 2 the policy designed at β = 1 has a regret of 17.6%, against 3.1% for classic Almgren–Chriss.
-- A shrinkage weight chosen by minimax on separate tuning scenarios has a worst-case regret of 7.2% out of sample, against 9.1% for classic Almgren–Chriss and 19.7% for the full regime-aware policy (fresh paths).
-- PPO agents become robust to β only when they observe their realised costs (median regret 2.3% at β = 2), and they pay about 3% for it when the model is right.
+- Regime information is worth something only if the optimal urgency κ(z) = √(λσ(z)²/η(z)) differs across regimes. With impact proportional to σ^β, that dispersion is set by the elasticity β, and it vanishes at β = 2.
+- β can be measured. On CRSP it is about 0.7 for SPY, QQQ and large stocks and rises to about 1 in the smallest size decile; it is close to stable across regimes.
+- At β = 0.7 the regime-aware policy saves 3.0% of the expected execution cost on all programs and 8.0% for programs that start in a crisis. The value grows with stock size and with basket size: about 7% for one large stock and 14% for a basket of 20 in crisis starts.
+- The policy stops beating classic Almgren–Chriss when the true β exceeds a break-even of about 1 + β̂/2, less a correction for regime switching (1.13 in simulation for β̂ = 0.7).
+- Out of sample (estimated on 2005–2015, replayed on 2016–2025) the policy keeps about three quarters of the predicted value and the break-even holds. A schedule re-solved daily at an EWMA volatility forecast does about as well and stops paying at a similar β.
+- With square-root impact the savings become ranges that depend on order size.
 
 ## Repository layout
 
 ```
-code/rae/            library: data, HMM regimes, execution models + simulator, Gymnasium env, RQ helpers
-code/experiments/    one script per experiment (step1 ... step13), each writes results/*.csv and figures/*.png
-code/tests/          unit tests (regime-aware recursion reproduces closed-form Almgren-Chriss to 1e-9)
-results/             all result tables (CSV/JSON)
-figures/             all figures used in the paper
+code/rae/            library: data, HMM regimes, execution models + simulator, Gymnasium env, helpers
+code/experiments/    simulation scripts (step1 ... step17), each writes results/*.csv and figures/*.png
+code/blanco/         CRSP evidence: beta by size decile, value by size, baskets, beta across regimes,
+                     out-of-sample replay, theory checks, non-linear impact (README inside)
+code/tests/          unit tests (the regime-aware recursion reproduces closed-form Almgren-Chriss)
+results/             aggregate result tables (CSV/JSON)
+figures/             figures
 models/              trained PPO agents (Stable-Baselines3 .zip)
-paper/               LaTeX source (main.tex, sections/, references.bib) and the compiled PDF (first version)
-paper_v2/            revised paper: main.tex, supplement.tex (online appendix), sections/, change log
-RESULTS_LOG.md       chronological log of every experiment and its numbers
+paper_v3/            current paper: main.tex, supplement.tex (online appendix), sections/, tables/, PDFs
+paper/               first version of the paper
+RESULTS_LOG.md       chronological log of the experiments
 ```
+
+## Data
+
+Every number in the paper comes from CRSP daily data, 2005–2025 (2005–2024 for the stock panel). CRSP is licensed through WRDS and **cannot be redistributed, so this repository contains no CRSP data**, only code and aggregate results. A reader with a licence builds the extract described in [`code/blanco/README.md`](code/blanco/README.md) and places it in `code/data/crsp/`, which is ignored by git.
 
 ## Reproducing the results
 
@@ -41,36 +47,24 @@ python -m venv .venv            # Python 3.12 recommended
 .venv/Scripts/activate          # Windows (source .venv/bin/activate on Linux/macOS)
 pip install -r requirements.txt
 # for PyTorch CPU: pip install torch --index-url https://download.pytorch.org/whl/cpu
+export CRSP_DIR=code/data/crsp CRSP_WORK_DIR=code/data/crsp_work
 
 python code/tests/test_execution.py
-python code/experiments/step1_regimes.py          # downloads SPY/QQQ daily data on first run
-python code/experiments/step2_rq1.py
-python code/experiments/step3_rq1_robust.py
-python code/experiments/step4_rq2_rl.py 1500000 3 # ~10 min per seed on a laptop CPU
-python code/experiments/step5_rq3_train_robust.py 2000000 5
-python code/experiments/step6_rq3_eval.py
-python code/experiments/step7_extras.py
-python code/experiments/step8_descriptives.py
-python code/experiments/step9_referee.py
-# revision (paper_v2)
-for s in 0 1 2 3 4; do python code/experiments/step10_ppo_cost_aware.py 2000000 $s; done  # cost-aware PPO
-python code/experiments/step11_beta_grid_shrinkage.py     # beta grid, shrinkage weight chosen out of sample
-python code/experiments/step11b_breakeven_metrics.py      # break-even beta (J and MV)
-python code/experiments/step11c_fig_breakeven.py
-python code/experiments/step12_beta_empirical.py          # direct estimates of beta from daily volume
-python code/experiments/step13_eval_cost_aware.py         # stress test incl. cost-aware agents
 ```
 
-**Data.** Daily SPY and QQQ prices (2005-01-01 to 2026-11-30) come from Yahoo Finance and are not redistributed here. `rae.data.load_daily` downloads them with `yfinance`; if that fails, save the JSON returned by `https://query1.finance.yahoo.com/v8/finance/chart/SPY?period1=1104537600&period2=1796083200&interval=1d&events=div,split` as `code/data/SPY_chart.json` (same for QQQ) and the loader will read it.
+1. Run the CRSP scripts in `code/blanco/`, in the order given in its README (regimes first).
+2. Run the simulation scripts in `code/experiments/` in numerical order, `step1_regimes.py` to `step17_replay_breakeven.py`. PPO training (`step4`, `step5`, `step10`) takes the longest, about 30–40 minutes per agent on a laptop CPU.
 
-**Paper.** Build with any LaTeX distribution, e.g. [Tectonic](https://tectonic-typesetting.github.io): `cd paper && tectonic -X compile main.tex`. For the revision: `cd paper_v2 && pdflatex supplement && pdflatex main && bibtex main && pdflatex supplement && pdflatex main && pdflatex main` (the two documents cross-reference each other through `xr`).
+Tables in the Online Appendix map every table and figure to the script that produces it. All results use one maximum-likelihood fit of the four-state model, stored in `code/blanco/results`.
+
+**Paper.** Build with any LaTeX distribution, e.g. [Tectonic](https://tectonic-typesetting.github.io), from `paper_v3/`: compile `supplement.tex`, then `main.tex`, then both again (the two documents cross-reference each other through `xr`).
 
 ## Citation
 
 ```
-@misc{sghyer2026regime,
-  author = {Sghyer, Younes},
-  title  = {When Is Regime Information Worth Anything in Optimal Execution? Urgency Dispersion and the Volatility Elasticity of Impact},
+@misc{blanco2026impact,
+  author = {Blanco, Iv{\'a}n and Sghyer, Younes},
+  title  = {Impact Elasticity and the Value of Regime Information in Optimal Execution},
   year   = {2026},
   note   = {Working paper},
   url    = {https://github.com/Younes202/regime-aware-execution}
@@ -79,4 +73,4 @@ python code/experiments/step13_eval_cost_aware.py         # stress test incl. co
 
 ## License
 
-Code: MIT (see `LICENSE`). Paper: © 2026 Younes Sghyer.
+Code: MIT (see `LICENSE`). Paper: © 2026 Iván Blanco and Younes Sghyer.

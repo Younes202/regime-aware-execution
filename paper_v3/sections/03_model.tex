@@ -1,0 +1,132 @@
+\section{Model}\label{sec:model}
+
+\subsection{Setting and objective}
+
+A trader must sell $X$ shares over $D$ trading days of $n$ intervals each, $M=Dn$ steps in total; in the application $D=5$ and $n=13$ half-hour intervals, so $M=65$. Inventory $x_k$ starts at $x_0=X$, the trader sells $n_k$ shares at step $k$, and the program ends flat, $x_M=0$.
+
+\begin{assumption}[Regimes]\label{ass:regime}
+The market is in one of $K$ regimes $Z_k\in\{1,\dots,K\}$, constant within a trading day and switching between days according to a Markov chain with daily transition matrix $P$. Let $\Pi_k=P$ if step $k+1$ starts a new day and $\Pi_k=I$ otherwise.
+\end{assumption}
+
+\begin{assumption}[Prices and impact]\label{ass:price}
+The unaffected price follows $S_{k+1}=S_k+s(Z_k)\varepsilon_{k+1}$ with $\varepsilon_k$ i.i.d.\ standard normal and per-step volatility $s(z)>0$. Shares sold at step $k$ are executed at $S_k-\eta(Z_k)n_k$, where $\eta(z)>0$ is the temporary impact coefficient of regime $z$.
+\end{assumption}
+
+Permanent impact is omitted: with linear permanent impact that is the same in every regime, its expected cost is the same for every strategy up to a correction of relative size $\gamma/(2\eta)$, and it is not identified by the daily data used here. If permanent impact differed across regimes, its cost would depend on when the trader sells and this argument would no longer hold. Following the small-impact approximation of \citet[eq.~1.7]{almgren2012optimal}, the trader minimises the time-consistent mean--variance criterion that adds up conditional variances step by step,
+\begin{equation}\label{eq:objective}
+J=\E\Big[\sum_{k=0}^{M-1}\Big(\eta(Z_k)\,n_k^2+\lambda\, s(Z_k)^2\,x_{k+1}^2\Big)\Big],
+\end{equation}
+which reduces to the \citet{almgren2001optimal} objective with one regime. The same criterion is the reward of the RL agents in Section~\ref{sec:stress}.
+
+\subsection{The regime-aware policy}
+
+\begin{proposition}[Regime-aware policy]\label{prop:riccati}
+Under Assumptions~\ref{ass:regime}--\ref{ass:price} with an observed regime, the value function of \eqref{eq:objective} is $V_k(x,z)=A_k(z)x^2$ with $A_{M-1}(z)=\eta(z)$ and, for $k=M-2,\dots,0$,
+\begin{equation}\label{eq:c}
+c_k(z)=\lambda s(z)^2+\sum_{z'}\Pi_k(z,z')A_{k+1}(z'),\qquad A_k(z)=\frac{\eta(z)c_k(z)}{\eta(z)+c_k(z)}.
+\end{equation}
+The optimal sale is the fraction $f_k(z)=c_k(z)/(\eta(z)+c_k(z))$ of current inventory, $n_k^*=f_k(z)x_k$; at the last step the remaining inventory is sold.
+\end{proposition}
+
+\begin{proof}
+At the last step $V_{M-1}(x,z)=\eta(z)x^2$. If $V_{k+1}(x,z')=A_{k+1}(z')x^2$, selling $n$ at step $k$ leaves $y=x-n$ at total cost $\eta(z)(x-y)^2+c_k(z)y^2$, a strictly convex quadratic minimised at $y^*=\eta(z)x/(\eta(z)+c_k(z))$ with value $A_k(z)x^2$.
+\end{proof}
+
+The recursion is a scalar Riccati equation per regime, coupled at day boundaries; with $K=1$ it reproduces the discrete Almgren--Chriss trajectory exactly (verified to $10^{-9}$ in the code's unit tests). Its continuous-time counterpart, a system of coupled Riccati equations, is given in the Online Appendix.
+
+\subsection{When is the regime worth knowing?}
+
+\begin{proposition}[Urgency dispersion]\label{prop:kappa}
+Define the urgency of regime $z$ by $\kappa(z)^2=\lambda s(z)^2/\eta(z)$. If the regime does not change before the end of the program ($\Pi_k=I$), the optimal fraction $f_k(z)$ depends on $z$ only through $\kappa(z)$. In particular, if $\kappa(z)$ is the same in all regimes, the regime-aware policy coincides with the classic policy and knowing the regime has no value for the trading decision.
+\end{proposition}
+
+\begin{proof}
+With $\Pi_k=I$, write $a_k(z)=A_k(z)/\eta(z)$. Then $a_{M-1}=1$, $a_k=(\kappa^2+a_{k+1})/(1+\kappa^2+a_{k+1})$ and $f_k$ satisfies the same recursion, so $f_k=a_k$, with $\kappa=\kappa(z)$ throughout.
+\end{proof}
+
+The role of $\kappa$ is not new: it is the time scale of \citet{almgren2001optimal}, and \citet{almgren2012optimal} expresses the adaptive policy in terms of its instantaneous value. What the proposition adds is a statement about \emph{value}: regime information is worth something only to the extent that urgency differs across regimes. Section~\ref{sec:howmuch} turns this into a formula. When regimes can switch during the program, the continuation term in \eqref{eq:c} adds a correction of the order of the switching probability over the horizon, which is small for persistent regimes; the numerical results in Section~\ref{sec:value} include it.
+
+To connect urgency dispersion to market data, parametrise how impact scales with volatility:
+\begin{equation}\label{eq:beta}
+\eta(z)=\eta_0\Big(\frac{\sigma(z)}{\bar\sigma}\Big)^{\beta}
+\quad\Longrightarrow\quad
+\frac{\max_z\kappa(z)}{\min_z\kappa(z)}=\Big(\frac{\sigma_{\max}}{\sigma_{\min}}\Big)^{(2-\beta)/2}.
+\end{equation}
+Here $\sigma(z)$ is the daily volatility of regime $z$, $s(z)$ its per-step counterpart, and $\bar\sigma$ the root mean square of $\sigma(z)$ across regimes under the stationary distribution. The elasticity $\beta$ of impact to volatility, at a fixed order size, is therefore the single parameter that decides whether regime information has value. With $\beta=0$ (liquidity unaffected by volatility) urgency is proportional to volatility and dispersion is maximal among the cases with $\beta\ge0$; under a square-root law with constant volume, $\beta=1$ and urgency grows like $\sqrt{\sigma}$; with $\beta=2$ impact grows with variance, urgency is the same in every regime, and regime information is worthless; for $\beta>2$ the ordering reverses and the optimal policy trades \emph{more slowly} in a crisis. The coordinated-variation case of \citet{almgren2012optimal} is $\beta=-2$ (Section~\ref{sec:intro}). The empirically relevant range, in which impact rises with volatility, is $0<\beta<2$, and Section~\ref{sec:crsp} argues that $\beta$ is below one for the S\&P~500.
+
+The same parameter governs model risk. A policy designed with an assumed $\hat\beta$ sets its regime response according to dispersion $(\sigma_{\max}/\sigma_{\min})^{(2-\hat\beta)/2}$. If the true $\beta$ is larger, the policy over-reacts: it accelerates in a crisis by more than the true urgency warrants and pays impact exactly when it is most expensive. Section~\ref{sec:risk} measures the break-even value of the true $\beta$ beyond which a regime-aware policy designed at $\hat\beta=1$ does worse than ignoring regimes altogether.
+
+\subsection{How much is the regime worth?}\label{sec:howmuch}
+
+Proposition~\ref{prop:kappa} says when regime information has value; the next results say how much, and how far $\beta$ can be wrong before acting on regimes does harm. Take persistent regimes ($\Pi_k=I$) and continuous time within the program, so that in regime $z$ the trader minimises $\int_0^T\eta(z)\dot x^2+\lambda\sigma(z)^2x^2\,dt$ with $x(0)=X$ and $x(T)=0$. The optimum is the Almgren--Chriss path with urgency $\kappa(z)$ and cost $J^*(z)=\eta(z)X^2\kappa(z)\coth(\kappa(z)T)$. Write $\theta(z)=\kappa(z)T$ and $\ell(z)=\ln(\sigma(z)/\bar\sigma)$. In the numbers below, $\kappa$ is the discrete urgency per step, $\operatorname{arccosh}(1+\lambda s^2/2\eta)$, and $T=M=65$ steps.
+
+\begin{lemma}[Cost of a wrong urgency]\label{lem:cost}
+The path with urgency $\hat\kappa$ costs, in a regime with urgency $\kappa$,
+\[
+J(\hat\kappa)=\frac{\eta X^2}{\sinh^2(\hat\kappa T)}\Big[(\hat\kappa^2+\kappa^2)\frac{\sinh(2\hat\kappa T)}{4\hat\kappa}+(\hat\kappa^2-\kappa^2)\frac{T}{2}\Big].
+\]
+With $u=\ln(\hat\kappa/\kappa)$ and $\theta=\kappa T$,
+\[
+\frac{J(\hat\kappa)}{J^*}-1=\tfrac12\,C(\theta)\,u^2+O(u^3),\qquad C(\theta)=1+\frac{2\theta}{\sinh 2\theta}-\frac{2\theta^2}{\sinh^2\theta}.
+\]
+\end{lemma}
+
+\begin{proof}
+Integrate $\eta(\dot x^2+\kappa^2x^2)$ along $x(t)=X\sinh(\hat\kappa(T-t))/\sinh(\hat\kappa T)$. The first derivative in $\ln\hat\kappa$ vanishes at $\hat\kappa=\kappa$, and $C$ is the second derivative divided by $J^*$.
+\end{proof}
+
+The curvature $C$ rises from 0 for short horizons, where every path is close to TWAP and urgency errors cost nothing, to 1 for long ones. In the calibration at $\beta=1$, $\theta$ is 1.16, 1.57, 2.05 and 3.23 from calm to crisis, so $C$ is 0.16, 0.34, 0.56 and 0.89: the same urgency error costs five times more in a crisis than in a calm market.
+
+\begin{proposition}[Value of regime information]\label{prop:value}
+Let $\eta(z)$ follow \eqref{eq:beta}. The classic policy uses the urgency of the average market, $\kappa_{AC}^2=\lambda\bar\sigma^2/\bar\eta$ with $\bar\eta=\sum_z\pi(z)\eta(z)$, and its log error in regime $z$ is
+\[
+\ln\frac{\kappa_{AC}}{\kappa(z)}=-\frac{2-\beta}{2}\,\ell(z)-\frac12L(\beta),\qquad L(\beta)=\ln\sum_z\pi(z)\Big(\frac{\sigma(z)}{\bar\sigma}\Big)^{\beta}\le0.
+\]
+The saving of the regime-aware policy over the classic one, as a share of the optimal cost, is
+\[
+V(\beta)=\sum_z\omega(z)\,\tfrac12C(\theta(z))\Big[\frac{2-\beta}{2}\,\ell(z)+\frac12L(\beta)\Big]^2+O(3),\qquad \omega(z)=\frac{\pi(z)J^*(z)}{\sum_{z'}\pi(z')J^*(z')}.
+\]
+\end{proposition}
+
+\begin{proof}
+The log error follows from \eqref{eq:beta} and the definitions of $\kappa(z)$ and $\kappa_{AC}$. Apply Lemma~\ref{lem:cost} regime by regime and weight the relative regrets by the share $\omega(z)$ of each regime in the optimal cost.
+\end{proof}
+
+The Jensen term $L$ is zero at $\beta=0$ and at $\beta=2$ and small in between. The value is quadratic in $2-\beta$ times a cost-weighted dispersion of log volatility, and the horizon enters only through $C$. The statistic a desk needs for its own asset is therefore $\sum_z\omega(z)C(\theta(z))\ell(z)^2$, together with $\beta$.
+
+\begin{proposition}[Break-even elasticity]\label{prop:breakeven}
+A regime-aware policy designed at $\hat\beta$ has, in a market with true $\beta$, $\ln(\hat\kappa(z)/\kappa(z))=\frac{\beta-\hat\beta}{2}\ell(z)$, and the classic policy designed at $\hat\beta$ has $\ln(\kappa_{AC}/\kappa(z))=\frac{\beta-2}{2}\ell(z)-\frac12L(\hat\beta)$. Let $W(z)=\omega(z)C(\theta(z))$, evaluated at $\hat\beta$, $a=\sum_zW(z)\ell(z)^2$, $b=\sum_zW(z)\ell(z)$, $c=\sum_zW(z)$ and $L=L(\hat\beta)$. To second order, the regime-aware policy does better than the classic one as long as $\beta<\beta^*$, with
+\[
+\beta^*=\frac{(2-\hat\beta)(2+\hat\beta)\,a+4Lb+L^2c}{2(2-\hat\beta)\,a+2Lb},\qquad\text{and}\qquad \beta^*=1+\frac{\hat\beta}{2}\ \text{ when } L=0.
+\]
+\end{proposition}
+
+\begin{proof}
+Both log errors follow from \eqref{eq:beta}. Equating the two second-order regrets of Lemma~\ref{lem:cost}, weighted by $W(z)$, gives a linear equation in $\beta$ whose root is $\beta^*$.
+\end{proof}
+
+The leading term is the midpoint between the design value $\hat\beta$ and 2. The regime-aware policy wins as long as the true $\beta$ is closer to the design value than to 2, because its urgency error is proportional to $\beta-\hat\beta$ and the classic policy's to $2-\beta$, and both multiply the same deviation of log volatility. In the calibration the Jensen term lowers the threshold by about 0.05. Section~\ref{sec:risk} and Online Appendix~\ref{OA-app:theory} compare both formulas with the exact recursion.
+
+\begin{remark}[Switching between regimes]\label{rem:switch}
+When regimes switch during the program, two things change, and both grow with the switching rate. The break-even falls roughly in proportion to the switching rate, by about 0.09 at the estimated $P$. And a second channel opens that is worth something even when urgencies are equal: the trader times the \emph{level} of impact costs, not only urgency. At $\beta=2$ the optimal policy keeps 70\% of the inventory after the first day in a crisis and 61\% in calm, against 68\% for the classic policy: in a crisis it waits for the cheaper regimes it expects next, and in calm it trades ahead of more expensive ones. Online Appendix~\ref{OA-app:switching} reports both effects as the switching rate varies.
+\end{remark}
+
+\subsection{Baskets}\label{sec:basket}
+
+When a basket of stocks is sold as one program with a common schedule, the two sides of the trade-off follow different volatilities. Risk follows the volatility of the basket, which is mostly systematic and moves a lot with the market regime; impact follows the volatility of each stock, which moves much less. Write $\ell_b(z)$ and $\ell_s(z)$ for the log volatility profiles of the basket and of its stocks, each relative to its stationary average, and let impact be proportional to $\sigma_s^\beta$. The urgency of the basket is then
+\begin{equation}\label{eq:basket}
+\ln\kappa_b(z)=\ell_b(z)-\frac{\beta}{2}\,\ell_s(z)+\text{const},
+\end{equation}
+and the single asset is the case $\ell_b=\ell_s$, where \eqref{eq:basket} reduces to \eqref{eq:beta}. Since Lemma~\ref{lem:cost} depends on the regime only through $\kappa$, Propositions~\ref{prop:value} and~\ref{prop:breakeven} carry over with the log error $\ell_b(z)-\frac{\beta}{2}\ell_s(z)$ in place of $\frac{2-\beta}{2}\ell(z)$. In particular, the urgency dispersion of a diversified basket does not vanish at $\beta=2$: diversification adds dispersion, and with it value and a wider margin for error in $\beta$. Section~\ref{sec:baskets} measures both profiles in CRSP; the numbers there come from the exact recursion, not from this approximation.
+
+\subsection{Partial information}
+
+The regime is not observed. The trader observes daily features $O_t$ (return and range-based volatility) and updates filtered probabilities by the forward recursion
+\begin{equation}\label{eq:filter}
+p_t(z)\propto \phi(O_t;\mu_z,\Sigma_z)\sum_{z'}p_{t-1}(z')P(z',z),
+\end{equation}
+with $\phi$ the Gaussian emission density of the HMM. The filtered regime-aware policy (RAC-filtered) sells the probability-weighted fraction
+\begin{equation}\label{eq:filtered}
+n_k=x_k\sum_z p_t(z)\,f_k(z).
+\end{equation}
+Because the value function is quadratic in inventory for every regime, the exact partial-information value function is also quadratic in $x$ with a coefficient that depends on the belief $p$; rule \eqref{eq:filtered} replaces the belief-optimal fraction by its linear interpolation across the vertices of the simplex, where the two coincide. The filter is close to a vertex on most days (Section~\ref{sec:data}), and the RL agents, which observe $p$ and can represent non-linear responses to it, do not improve on \eqref{eq:filtered} when the model is correctly specified (Section~\ref{sec:rl}).

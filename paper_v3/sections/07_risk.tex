@@ -1,0 +1,92 @@
+\section{Model risk}\label{sec:risk}\label{sec:stress}
+
+\subsection{Design}
+
+All policies are now designed for the estimated market (SPY, $K=4$, $\hat\beta=0.7$) and evaluated in true markets that differ in one respect at a time: the impact level ($\times0.5$, $\times2$), the elasticity $\beta$ (0 or 2 instead of 0.7), regime persistence (switching probabilities doubled or halved), volatility ($\times0.8$, $\times1.2$ in every regime, which also changes what the filter sees) and the number of regimes (true $K=3$ or $K=5$ from the SPY fits, while the policies and the filter keep $K=4$). Risk aversion is a preference and stays fixed. AC-EWMA is designed at the same $\hat\beta$ and re-solved daily at its volatility forecast. Each policy is compared with an oracle that knows the true market and the true regime, and the metric is the regret, the percentage excess of a policy's criterion $J$ over the oracle's, on 20,000 common paths per market. Because the oracle minimises $J$, regrets are never negative; differences between policies are measured on common paths and tested with paired $t$-tests on the per-path differences. Online Appendix~\ref{OA-app:J} reports the same tables on the MV yardstick. Model-free RL agents serve as the benchmark that does not rely on the model; they are described in Section~\ref{sec:rl}.
+
+\begin{table}[ht]\centering
+\caption{Stress test: regret versus the true-market oracle (\%), policies designed for the estimated market}\label{tab:rq3}
+\small
+\begin{tabular}{lrrrrrrr}\toprule
+True market & TWAP & AC & AC-EWMA & RAC-f & PPO-base & PPO-robust & PPO-cost\\\midrule
+Base (well specified) & 17.36 & 3.99 & 2.35 & 0.95 & 3.31 & 1.86 & 3.92\\
+Impact $\times0.5$ & 38.15 & 10.90 & 8.99 & 6.00 & 9.32 & 8.98 & 7.70\\
+Impact $\times2$ & 6.74 & 4.33 & 2.83 & 2.70 & 3.30 & 2.66 & 5.02\\
+Liquidity $\beta=0$ & 21.15 & 10.29 & 6.03 & 3.48 & 4.56 & 4.96 & 7.63\\
+Liquidity $\beta=2$ & 10.33 & 1.06 & 6.14 & 9.86 & 10.32 & 7.45 & 4.81\\
+Regimes shorter & 16.44 & 3.13 & 2.73 & 1.51 & 4.53 & 2.42 & 4.87\\
+Regimes longer & 18.34 & 4.65 & 1.66 & 0.63 & 2.58 & 1.58 & 3.37\\
+Volatility $\times0.8$ & 9.63 & 3.63 & 1.50 & 1.16 & 2.78 & 1.86 & 3.75\\
+Volatility $\times1.2$ & 26.74 & 6.47 & 3.48 & 1.97 & 4.25 & 3.74 & 5.28\\
+True $K=3$ & 16.18 & 3.02 & 2.02 & 1.35 & 3.91 & 2.18 & 4.97\\
+True $K=5$ & 18.16 & 4.61 & 2.39 & 1.09 & 3.21 & 2.11 & 4.11\\
+\midrule
+Worst case & 38.15 & 10.90 & 8.99 & 9.86 & 10.32 & 8.98 & 7.70\\
+True $\beta=2.5$ & 9.58 & 4.40 & 12.86 & 20.14 & 19.28 & 16.04 & 7.15\\
+\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Criterion $J$ at the assumed risk aversion; 20,000 common paths per market. PPO columns: median over agents (PPO-base: three agents trained on the estimated market; PPO-robust: five agents trained with domain randomisation; PPO-cost: five domain-randomised agents that also observe their realised execution costs, Section~\ref{sec:rl}). The worst-case row takes the worst market of each column of medians. Per-agent results are in Online Appendix~\ref{OA-app:rq3}. The last row uses the $\beta$-grid paths of Section~\ref{sec:shrink}.
+\end{table}
+
+\subsection{Errors in the regime structure are benign}
+
+When regimes last half or twice as long as estimated, when volatility is 20\% lower or higher in every regime, or when the true market has three or five regimes, the regime-aware policy keeps a regret of at most 2.0\% and has the lowest regret of all the policies in Table~\ref{tab:rq3} in each of these six markets. It also has the lowest regret, or within 0.05 points of it, when the impact level is wrong by a factor of two in either direction. These errors leave the ranking of regimes by urgency intact: the filter still recognises a crisis as a crisis, and the policy still sells faster in it.
+
+\subsection{Errors in \texorpdfstring{$\beta$}{beta} and the break-even}\label{sec:beta-errors}
+
+The largest regrets come from $\beta$. If the true $\beta$ is 2, urgency is the same in every regime, yet the policy designed at $\hat\beta=0.7$ front-loads the sale in a crisis exactly when trading is most expensive; its regret is 9.9\% (9.7\% on the fresh paths of Table~\ref{tab:shrink}), against 1.1\% for the classic policy, and 19.6\% against 1.8\% for programs that start in a crisis. The opposite error, a true $\beta$ of 0, hurts the classic policy more (10.3\% against 3.5\%). The EWMA schedule lies in between in both cases (6.1\% and 6.0\%). An error in $\beta$ has two costs. The first is the wrong urgency of Lemma~\ref{lem:cost}: the regime response a policy builds in is set by the urgency dispersion that $\hat\beta$ implies, and it is wrong in proportion to $\beta-\hat\beta$. The second is the variance from regime switches, which a policy adds to when it trades fast in a crisis that may end during the program. Which policy has the smaller worst case therefore depends on the range of $\beta$ in the stress set: with $\beta\in\{0,2\}$ it is still the regime-aware policy, narrowly (9.9\% against 10.9\%), but at $\beta=2.5$ its regret is 20.1\% against 4.4\% for the classic policy.
+
+To locate the break-even point, we vary the true $\beta$ from 0 to 2.5 in steps of 0.1 on two independent sets of 20,000 paths, for regime-aware policies designed at $\hat\beta=1$ and at the empirical $\hat\beta=0.7$, and compare the result with Proposition~\ref{prop:breakeven}. Figure~\ref{fig:breakeven} and Table~\ref{tab:breakeven} show it. A policy designed at $\hat\beta=1$ remains better than ignoring regimes as long as the true $\beta$ is below 1.30--1.31 on all paths and 1.27--1.28 in crisis starts; for $\hat\beta=0.7$ the threshold is 1.12--1.14. The thresholds agree within 0.02 across the two path sets and lie within 0.03 of the exact recursion with switching regimes and an observed regime. The proposition explains them: the midpoint rule $1+\hat\beta/2$ gives 1.5 and 1.35, the second-order formula with the dispersion term 1.44 and 1.29, the exact recursion with persistent regimes 1.44 and 1.27, and switching lowers the threshold by a further 0.11 (Online Appendix~\ref{OA-app:switching}). The filter itself costs almost nothing here: the simulated thresholds with a filtered regime are within 0.03 of the exact ones with an observed regime.
+
+\begin{figure}[ht]\centering
+\includegraphics[width=\textwidth]{rev2_beta_breakeven_J.png}
+\caption{Regret against the true elasticity $\beta$ for policies designed at $\hat\beta=1$ and $\hat\beta=0.7$, the classic policy, and a regime-aware policy that knows the true $\beta$ (20,000 paths per point). Left: all paths; right: crisis starts. Shaded: range of the measured $\beta$ for the index and large stocks (Table~\ref{tab:crsp}).}\label{fig:breakeven}
+\end{figure}
+
+\begin{table}[ht]\centering
+\caption{Break-even true $\beta$ beyond which a volatility-conditioned policy does worse than the classic policy on $J$: theory, simulation and history}\label{tab:breakeven}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{llcccccccc}\toprule
+ & & \multicolumn{5}{c}{Full-sample model, 2005--2025} & \multicolumn{3}{c}{Out of sample, 2016--2025}\\\cmidrule(lr){3-7}\cmidrule(lr){8-10}
+ & & Midpoint & Prop.~\ref{prop:breakeven} & Exact, & Exact, & Simulated, & Model & Replay, & Replay,\\
+Design & Starts & $1+\hat\beta/2$ & (second order) & persistent & switching & filtered & prediction & regime-aware & EWMA\\\midrule
+$\hat\beta=0.7$ & All & 1.35 & 1.29 & 1.27 & 1.16 & 1.13 / 1.14 & 1.18 & 1.21 & 1.26\\
+ & Crisis & 1.35 & 1.26 & 1.21 & 1.13 & 1.12 / 1.14 & 1.13 & 1.13 & 1.24\\
+$\hat\beta=1.0$ & All & 1.50 & 1.44 & 1.44 & 1.33 & 1.30 / 1.31 & 1.35 & 1.39 & 1.40\\
+ & Crisis & 1.50 & 1.40 & 1.37 & 1.28 & 1.27 / 1.28 & 1.29 & 1.32 & 1.33\\\bottomrule
+\end{tabular}}\\[4pt]
+\footnotesize ``Exact'': backward recursion of the expected criterion with an observed regime, persistent ($\Pi_k=I$) or with the estimated transition matrix. ``Simulated'': linear interpolation of the first sign change of the regret difference on a 0.1 grid, two independent path sets (seeds 101 / 202). Out of sample: the exact recursion of the model estimated on 2005--2015 and frozen, and the replay of Section~\ref{sec:oos} for the regime-aware policy and for classic AC re-solved daily at an EWMA volatility forecast, by root search. Break-even values on the MV yardstick are in Online Appendix~\ref{OA-app:J}.
+\end{table}
+
+The tolerance is about 0.3--0.45 above the design value, and the loss beyond it is steep: at a true $\beta$ of 2 the regret of the $\hat\beta=1$ policy is 5.5\% and that of the $\hat\beta=0.7$ policy 9.8\%, against 1.1\% for the classic policy, and at 2.5 the regrets are 13.1\% and 20.3\%. On the MV yardstick the thresholds are lower, about 1.05 and 0.9 on all paths, because MV also counts the variance from regime switches that neither policy targets.
+
+The break-even also holds in history, and not only for the regime-aware policy. In the replay of Section~\ref{sec:oos}, the policy designed at $\hat\beta=0.7$ stops beating classic AC at a true $\beta$ of 1.21 on all starts and 1.13 in crisis starts, against 1.18 and 1.13 predicted by the frozen 2005--2015 model. The EWMA schedule, which has no regime model, stops at 1.26 and 1.24. At $\beta=2$ the regime-aware policy loses 7.2\% on all starts and 21\% in crisis starts, and the EWMA schedule, whose response to volatility is milder, 4.4\% and 11\% (Online Appendix Table~\ref{OA-tab:replaygrid}).
+
+Measured $\beta$ is far from these thresholds. By \eqref{eq:betadecomp}, a true $\beta$ of 2 requires traded volume to fall with volatility like $\sigma^{-2}$ under the square-root law, while in the data it rises; $\beta$ is about 0.7 for the index and large stocks, near one only for the smallest decile (Table~\ref{tab:crsp}), and it is close to stable across regimes, at most 0.82 from stressed to crisis outside decile~1 (Table~\ref{tab:regimebeta}). A $\beta$ above the break-even would require depth to evaporate as volatility rises --- a liquidity spiral of the kind described by \citet{brunnermeier2009market} --- or orders too large for crisis volume to absorb.
+
+The shape of the impact function is a further source of error. Section~\ref{sec:nonlinear} solved both policies for the true curvature; a desk may instead use the linear policies of this paper in a market with square-root impact. For the index at $\beta=0.7$ and an order of 5\% or 15\% of a day's volume, the linear regime-aware policy still saves 1.5\% and 2.0\% against a regime-blind policy solved for the true curvature, close to the 1.7\% and 3.1\% of the regime-aware policy solved for it. For an order of half a day's volume it loses 2.0\%, while the correctly specified policy saves 4.7\%. The loss comes mostly from the level of urgency: designed with an impact level about a third as large, the same linear policy saves 4.3\%. A linear model calibrated on the cost of a uniform schedule can thus cost more than ignoring the regime for very large orders, and recalibrating its level to the rates actually traded recovers most of the loss. The recalibrated level is the best one in the true market, so 4.3\% is an upper bound on what a desk would achieve.
+
+\subsection{Shrinkage as a choice of design \texorpdfstring{$\beta$}{beta}}\label{sec:shrink}
+
+When $\beta$ is uncertain, a simple compromise interpolates between the two policies, selling the fraction $w f^{\mathrm{RAC}}_k(z)+(1-w)f^{\mathrm{AC}}_k$ through the filter. Choosing $w$ on the scenarios used to evaluate it would overstate its performance, so $w$ is chosen on a tuning set and evaluated on fresh paths. The tuning set consists of markets that differ from the design only in the true $\beta\in\{0,0.2,\dots,2\}$, simulated on one set of paths; three criteria select $w$ on a grid of step 0.05: the minimax regret over $\beta\in[0,2]$, and the expected regret under a uniform prior on $[0,2]$ and under a normal prior with mean 0.7 and standard deviation 0.3. The evaluation uses fresh paths, the values $\beta\in\{0.1,0.3,\dots,2.5\}$, and the eleven markets of Table~\ref{tab:rq3}. The odd values of $\beta$ up to 1.9 lie between tuning points, so they test the choice on new paths rather than in new markets; the genuinely new conditions are $\beta>2$ and the nine markets with other misspecifications.
+
+\begin{table}[ht]\centering
+\caption{Shrinkage weight chosen on a tuning set, evaluated on fresh paths: regret versus the true-market oracle on $J$ (\%)}\label{tab:shrink}
+\small
+\begin{tabular}{lrrr}\toprule
+ & $w=0$ (AC) & $w=0.6$ (minimax) & $w=1$ (RAC)\\\midrule
+Worst case, eleven markets of Table~\ref{tab:rq3} & 10.60 & \textbf{6.66} & 9.69\\
+Worst case, $\beta\in\{0.1,\dots,1.9\}$ & 9.25 & \textbf{4.53} & 8.10\\
+Base (well specified) & 4.00 & 1.26 & 0.88\\
+Liquidity $\beta=0$ & 10.20 & 5.21 & 3.33\\
+Liquidity $\beta=2$ & 1.04 & 5.26 & 9.69\\
+True $\beta=2.5$ & 4.40 & 12.78 & 20.14\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Weights selected on the tuning paths only (minimax $w=0.6$; uniform prior $w=0.5$; normal prior $w=0.9$). Evaluation on 20,000 fresh common paths per market. Online Appendix~\ref{OA-app:J} reports the selection on the MV yardstick.
+\end{table}
+
+Shrinking the regime response by $w$ is close to designing the regime-aware policy at a higher $\hat\beta$: it scales down the urgency dispersion, which by \eqref{eq:beta} is what $\hat\beta$ sets. On $J$ the regret of the regime-aware policy rises with the true $\beta$ about as fast as that of the classic policy rises as $\beta$ falls, so the minimax weight on $[0,2]$ is $w=0.6$, roughly a design at the centre of the interval; the uniform prior selects 0.5 and the normal prior 0.9. Table~\ref{tab:shrink} shows that $w=0.6$ lowers the worst case over the eleven markets from 9.7\% to 6.7\%, and over $\beta<2$ from 8.1\% to 4.5\%, at a cost of 0.4 points in the well-specified market. The tolerance is wider than on MV, where the same procedure selects $w=0.25$ (Online Appendix~\ref{OA-app:J}): MV also counts the variance from regime switches, which the regime-aware policy adds to by trading fast in a crisis that may end during the program. Beyond $\beta=2$ no weight close to one is safe, and at $\beta=2.5$ the regret is 13--20\% against 4.4\% for the classic policy. The weight is thus a dial for confidence in the estimate of $\beta$ and for the yardstick the desk cares about: on the criterion it optimises, a desk with a credible upper bound on $\beta$ below the break-even can use the regime-aware policy in full; a desk that judges results by the realised variance of shortfall, or that cannot exclude $\beta$ near 2, should shrink towards the classic policy.
+
+\subsection{Reinforcement learning}\label{sec:rl}
+
+A natural alternative to the model is a policy that learns from simulated experience. We train proximal policy optimisation agents \citep{schulman2017proximal} with the same objective, action and reward as the analytical policies, in three designs (details in Online Appendix~\ref{OA-app:ppo}): base agents trained on the estimated market, robust agents trained with domain randomisation over the impact level, $\beta$, persistence and volatility, and cost-aware agents that also observe the running mean of the log ratio of realised to predicted slippage, measured with noise, as a desk's real-time transaction-cost analysis would report it. Table~\ref{tab:rq3} reports the median agent of each design. Base and robust agents inherit the weakness of the regime-aware policy, since they cannot tell from what they observe which market they are in (regrets of 10.3\% and 7.5\% at $\beta=2$). Cost-aware agents are the learned policies whose regret depends least on $\beta$, 3.4--7.7\% in every market and 7.2\% at $\beta=2.5$, outside their training range. The fair benchmark for them is the shrunk analytical policy, which also hedges against $\beta$: its worst case is 6.7\% against 7.7\% for the median cost-aware agent (Table~\ref{tab:shrink}). And the agents pay for their robustness when the model is right: in the base case their median regret is 3.9\% against 0.9\% for the regime-aware policy, a cost of the learning method, and over the 55 agent--market pairs they are significantly worse than the regime-aware policy in 48 and better in 6, with large differences between agents (Online Appendix~\ref{OA-app:costaware}). Most stress markets lie inside the training distribution, which favours the agents. An analytical policy that updates $\beta$ from realised costs is the natural counterpart and is left for future work.

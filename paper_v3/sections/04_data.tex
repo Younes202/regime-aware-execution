@@ -1,0 +1,66 @@
+\section{Regimes and the elasticity \texorpdfstring{$\beta$}{beta}}\label{sec:data}
+
+\subsection{Regimes in the S\&P~500}
+
+Regimes are estimated on daily data for the SPDR S\&P~500 ETF (SPY) from CRSP, from 3~January 2005 to 31~December 2025, with the Invesco QQQ ETF as a second asset. CRSP reports open, high, low, close and volume for both ETFs on every trading day; prices are adjusted for distributions.\footnote{One CRSP low is wrong (SPY on 26~January 2006, 57.29 against about 126). A mechanical rule replaces a low more than 10\% below both the open and the close by the lower of the two, and a high more than 10\% above both by the higher; in 2005--2025 it fires only on that day.} The observation on day $t$ is $O_t=(r_t,\ln\hat\sigma^{\mathrm{GK}}_t)$, the log return and the log of the \citet{garman1980estimation} range-based volatility, modelled by a $K$-state Gaussian HMM \citep{hamilton1989new,rabiner1989tutorial} with full covariances, estimated by maximum likelihood (best of ten starts). BIC picks four regimes, with annualised volatilities of 6.1, 12.9, 22.2 and 56.2\%; $K=3$ and $K=5$ are robustness checks (Online Appendix).
+
+\begin{table}[ht]\centering
+\caption{Estimated regimes and calibrated execution parameters (SPY, $K=4$)}\label{tab:regimes}
+\small
+\begin{tabular}{lrrrr}\toprule
+ & Calm & Normal & Stressed & Crisis\\\midrule
+Annualised volatility & 6.1\% & 12.9\% & 22.2\% & 56.2\%\\
+Mean return (bp/day) & $+13.3$ & $+7.5$ & $-7.1$ & $-27.1$\\
+Stationary probability & 0.317 & 0.394 & 0.237 & 0.052\\
+Expected duration (days) & 7.4 & 6.7 & 10.8 & 8.9\\\midrule
+Per-step price volatility $s(z)$ & 0.107 & 0.225 & 0.389 & 0.982\\
+Temporary impact $\eta(z)$, $\beta=0.7$ & 11.10 & 18.76 & 27.46 & 52.54\\
+Urgency relative to calm, $\kappa(z)/\kappa(\text{calm})$, $\beta=0.7$ & 1.00 & 1.63 & 2.32 & 4.24\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Program: $X=1$, $S_0=100$, five days of 13 half-hour steps ($M=65$); risk aversion $\lambda=0.174$, set so that $\kappa M=2$ in the average market ($\bar s^2$, $\bar\eta$); the TWAP cost of the reference order is 37.8~bp at impact $\eta_0$ and 31.0~bp in the average market. Urgency ratios follow from \eqref{eq:beta}: $\kappa(z)/\kappa(\text{calm})=(\sigma(z)/\sigma(\text{calm}))^{(2-\beta)/2}$.
+\end{table}
+
+Table~\ref{tab:regimes} reports the four regimes. Volatility rises about ninefold from calm to crisis, mean returns fall with volatility, and every regime is persistent, lasting one to two weeks on average (the crisis regime 8.9 days) --- longer than the five-day program, which is what gives regime information a chance to matter. The transition matrix is close to tri-diagonal: the crisis regime is almost always entered from and left towards the stressed regime. Within each regime daily returns are close to Gaussian (excess kurtosis between $-0.3$ and $0.9$, against 14.7 unconditionally).
+
+A policy can only use the real-time filter \eqref{eq:filter}. Its most likely regime agrees with the ex-post smoothed regime on 85--90\% of days in every regime, and almost all its errors are to a neighbouring regime. It flagged the Lehman collapse, the 2009 trough, August 2011, the COVID-19 crash and the April 2025 tariff shock on the first or second day. With parameters estimated on 2005--2015 only and frozen, it still detects the 2020 crash on the first day and the April 2025 shock on the second, and is slower only in the short episode of late 2018. The detailed tables are in the Online Appendix.
+
+\subsection{\texorpdfstring{$\beta$}{beta} in the cross-section of US stocks}\label{sec:crsp}
+
+Since $\beta$ decides both the value of regime information and the main model risk, it deserves direct evidence. The metaorder literature reviewed in Section~\ref{sec:lit} establishes that, at a fixed participation rate $Q/V$, impact is approximately proportional to same-day volatility, $I\approx Y\sigma(Q/V)^{\delta}$ with $\delta\approx0.5$--$0.6$. For an order of fixed size $Q$, the elasticity of impact to volatility is then
+\begin{equation}\label{eq:betadecomp}
+\beta = 1-\delta\, e,\qquad e=\frac{d\ln V}{d\ln\sigma},
+\end{equation}
+where $e$ is the elasticity of traded volume to volatility. Impact grows with variance ($\beta=2$) only if volume \emph{falls} with volatility like $\sigma^{-1/\delta}$, that is like $\sigma^{-2}$ under the square-root law. In the data volume rises with volatility.
+
+Index ETFs are the assets where executing a large order matters least, so we also estimate $\beta$ on US common stocks from CRSP daily data. The sample covers share codes 10 and 11 on NYSE, Amex and Nasdaq from 2005 to 2024, with a price of at least \$2 and at least 15 trading days per stock-month: 859,678 stock-months of 9,497 stocks. Size deciles use NYSE breakpoints of the previous month's market capitalisation, with median capitalisations from \$105 million in decile~1 to \$52 billion in decile~10. A stock's volatility is its monthly \citet{parkinson1980extreme} range volatility. Liquidity is measured by share turnover, which gives $\beta$ through \eqref{eq:betadecomp}, and by \citet{amihud2002illiquidity} illiquidity; because the Amihud ratio is impact per dollar traded, it is multiplied by the price to describe an order fixed in shares, as in the model. The stock's volatility is instrumented by the volatility of daily CRSP value-weighted returns within the month (2SLS), so that only the variation that comes from market-wide conditions is used, with stock and year fixed effects and standard errors clustered by stock and by month \citep{cameron2011robust}. The first stage ranges from 0.29 in decile~1 to 0.48 in decile~10, with $t$-statistics above 10 in every decile.
+
+\begin{table}[ht]\centering
+\caption{$\beta$ by NYSE size decile, US common stocks, CRSP daily 2005--2024 (2SLS)}\label{tab:crsp}
+\small
+\begin{tabular}{lccccc}\toprule
+ & & \multicolumn{2}{c}{$\beta=1-\delta e$} & \multicolumn{2}{c}{Amihud}\\\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Decile (median cap) & $e$ (turnover) & $\delta=\tfrac12$ & $\delta=1$ & Fixed shares & Per dollar\\\midrule
+1 (\$105M) & $-0.03$ (0.07) & 1.02 & 1.03 & 1.20 (0.10) & 1.59 (0.13)\\
+2  & 0.32 (0.05) & 0.84 & 0.68 & 0.91 (0.06) & 1.29 (0.09)\\
+3  & 0.40 (0.04) & 0.80 & 0.60 & 0.81 (0.05) & 1.18 (0.07)\\
+5  & 0.46 (0.03) & 0.77 & 0.54 & 0.76 (0.04) & 1.08 (0.06)\\
+8  & 0.50 (0.03) & 0.75 & 0.50 & 0.73 (0.04) & 1.01 (0.05)\\
+10 (\$52B) & 0.51 (0.02) & 0.74 & 0.49 & 0.69 (0.04) & 0.90 (0.04)\\
+All & 0.31 (0.04) & 0.84 & 0.69 & 0.89 (0.05) & 1.24 (0.07)\\\midrule
+SPY & 0.71 (0.03) & 0.64 & 0.29 & 0.50 (0.04) & 0.63 (0.04)\\
+QQQ & 0.74 (0.04) & 0.63 & 0.26 & 0.56 (0.05) & 0.75 (0.06)\\\bottomrule
+\end{tabular}\\[4pt]
+\footnotesize Monthly panel; volatility is the Parkinson range volatility, instrumented by the volatility of daily CRSP value-weighted returns within the month. Stock and year fixed effects; standard errors in parentheses, clustered by stock and by month. SPY and QQQ: the same monthly 2SLS on each ETF, with share volume in place of turnover, year fixed effects and Newey--West standard errors (6 lags). ``Fixed shares'': Amihud ratio multiplied by the price, for an order fixed in shares as in the model.
+\end{table}
+
+Table~\ref{tab:crsp} gives three results. In large stocks $\beta$ is 0.49--0.74 from volume and 0.69 from the Amihud ratio, close to SPY and QQQ, which come out slightly lower (the last two rows, and Online Appendix~\ref{OA-app:betaetf} for time-series estimates on the two ETFs), so the index estimate carries over to large stocks. $\beta$ then rises steadily as size falls. In the smallest decile volume no longer rises with market volatility ($e$ is zero), so $\beta$ is about 1 whatever $\delta$ is, and the Amihud ratio gives 1.2. That is at the break-even of a policy designed at $\hat\beta=0.7$ (Section~\ref{sec:risk}): a regime-aware policy calibrated on index data would be at the point where it stops paying in small caps. Finally, the instrument matters. Without it, the Amihud slope on the stock's own volatility is lower, 0.26--0.61 with fixed shares, because firm-specific news moves volume together with volatility; and the per-dollar Amihud ratio overstates $\beta$ for an order fixed in shares, because prices fall in volatile months (an elasticity of $-0.22$ in decile~10 and $-0.39$ in decile~1).
+
+These estimates share the limits of the ETF estimates in Online Appendix Table~\ref{OA-tab:betaemp}. $\beta$ from volume depends on $\delta$, which the data do not identify, and the Amihud ratio assumes linear impact; both are monthly averages over all trading rather than the impact of large orders; and the variation in volatility here is monthly market volatility, not the daily regimes of the model, which Section~\ref{sec:regimebeta} addresses. The CRSP data are licensed and cannot be redistributed; the code and the aggregate tables are in the replication package.
+
+\subsection{\texorpdfstring{$\beta$}{beta} across regimes}\label{sec:regimebeta}
+
+The estimates above use monthly market volatility and assume that $\beta$ is the same in every regime. We now estimate it on the model's own daily regimes. Each stock-day is assigned the most likely filtered regime of the SPY HMM, and $\beta$ is estimated on stock $\times$ year $\times$ regime cells (17.8 million stock-days), with stock-year fixed effects and the regime dummies as instruments, so that the elasticity between two adjacent regimes is the ratio of the jumps in liquidity and in log volatility.
+
+\input{tables/regimebeta}
+
+Table~\ref{tab:regimebeta} gives two results. The pooled $\beta$ matches the monthly panel: from turnover, 1.03 in decile~1 and 0.71 in deciles 8--10; from the Amihud ratio, 0.63--0.70. And it is close to stable across regimes: the differences are small, although statistically detectable for mid-caps. From turnover, the segment from stressed to crisis is 0.06 to 0.13 higher than the mean of the other two in deciles 2--10 ($t$ from 2.3 to 2.7), in the direction of \citet{nagel2012evaporating}, and equality of the three segments is rejected at 5\% in deciles 2--7 but not for all stocks together (5.9 against a critical value of 5.99). The level stays at 0.74--0.82, well below the break-even of about 1.16 for a policy designed at $\hat\beta=0.7$, and the Amihud measure does not show the rise. When impact is measured regime by regime instead of through a constant $\beta$, the value of regime information in crisis starts changes by about half a point at most, with a sign that depends on the measure (Online Appendix Table~\ref{OA-tab:regimevalue}). The single-$\beta$ parametrisation does not drive the results.

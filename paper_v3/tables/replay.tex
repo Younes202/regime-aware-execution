@@ -1,0 +1,20 @@
+% From Blanco's note_tables.py (18 Dec 2026). Do not edit by hand (resizebox added to fit the page).
+\begin{table}[ht]\centering\small
+\caption{Out-of-sample historical replay, SPY 2016--2025}\label{tab:replay}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{All starts} & \multicolumn{2}{c}{Crisis starts}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Policy & Saving (\%) & 95\% interval & Saving (\%) & 95\% interval\\
+\midrule
+Model prediction (2005--2015 model, regime observed) & 4.27 & & 10.23 & \\
+Regime-aware, out-of-sample filter & 3.01 & [1.85, 4.45] & 7.87 & [0.71, 14.40] \\
+Regime-aware, full-sample parameters & 2.84 & & 7.64 & \\
+AC re-solved daily at an EWMA volatility forecast & 2.73 & [1.78, 3.81] & 5.41 & [1.43, 9.76] \\
+\midrule
+Regime-aware minus EWMA (points) & \multicolumn{2}{c}{0.28 [$-$0.43, 1.00]} & \multicolumn{2}{c}{2.46 [$-$1.57, 5.48]} \\
+\bottomrule
+\end{tabular}}
+\begin{minipage}{0.95\textwidth}\footnotesize\smallskip
+SPY. The four-state HMM is estimated on 2005--2015 and frozen; the forward filter runs in real time through 2016--2025. A five-day program (13 steps a day) starts on every trading day from January 2016: 2,510 programs, 56 of them starting in the filtered crisis regime. Each day the policy trades on the filtered belief at the previous close. $J$ is evaluated with the Garman--Klass volatility realised that day, $\eta_d\propto\sigma_d^{\beta}$, $\hat\beta=\beta=0.7$. Saving over classic AC designed for the unconditional 2005--2015 market. EWMA: RiskMetrics, decay 0.94, on Garman--Klass variance; AC re-solved each day for the remaining horizon. Intervals: moving-block bootstrap over start dates, blocks of 20.
+\end{minipage}
+\end{table}
