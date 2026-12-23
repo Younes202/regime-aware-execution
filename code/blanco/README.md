@@ -29,6 +29,9 @@ python -m blanco.replay
 python -m blanco.theory_check
 python -m blanco.nonlinear_impact
 python -m blanco.nonlinear_cross
+python -m blanco.sensitivity
+python -m blanco.replay_checks
+python -m blanco.beta_checks
 python -m blanco.note_tables
 ```
 
@@ -52,6 +55,9 @@ default locations (see `_paths.py`).
 | `theory_check.py` | checks of `tab:theory` and `tab:breakeven` | `theory_value.csv`, `theory_breakeven.csv`, `theory_switching.csv` |
 | `nonlinear_impact.py` | robustness, impact cost proportional to n^p (p = 3/2), index | `nonlinear_check.csv`, `nonlinear_value.csv`, `nonlinear_breakeven.csv`, `nonlinear_breakeven_grid.csv` |
 | `nonlinear_cross.py` | the same for size deciles, baskets and p = 1.75 and 1.6 | `nonlinear_powers.csv`, `nonlinear_deciles.csv`, `nonlinear_baskets.csv` |
+| `sensitivity.py` | `tab:urgency`, `tab:baskets`, `tab:valuemap`, OA `tab:betamap` | `sens_urgency.csv`, `sens_baskets.csv`, `sens_crossimpact.csv`, `sens_filter.csv`, `sens_mapping.csv` |
+| `replay_checks.py` | `tab:replay` (other volatility forecasts, crisis episodes, intervals) | `replay_checks.csv`, `replay_episodes.csv`, `replay_checks_text.json` |
+| `beta_checks.py` | robustness of beta in the data section | `beta_checks_monthly.csv`, `beta_checks_regimes.csv` |
 | `note_tables.py` | the LaTeX of all the tables above | `notes/tables_2026-12-18.tex` |
 | `make_crsp_package.py` | none | the private CRSP extract (run by Iván only, from the full CRSP files) |
 
