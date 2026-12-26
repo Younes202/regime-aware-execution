@@ -1,7 +1,7 @@
-"""Paper-ready LaTeX tables for the new results, built from the aggregate CSVs in results/.
+r"""Paper-ready LaTeX tables for the new results, built from the aggregate CSVs in results/.
 
-Writes notes/tables_2026-12-18.tex: booktabs tables with caption, label and table notes, ready to
-paste into the paper's sections. Numbers are never typed by hand; rerun this script after any
+Writes notes/tables_2026-12-18.tex: booktabs tables with the title and the notes of floats.py, in the
+format of the draft (\floatnotes and \fittotext are defined in the preambles of the paper). Numbers are never typed by hand; rerun this script after any
 change to the underlying results.
 
 Run from the root of noax-research:  python -m academic.papers.regime_execution.note_tables
@@ -9,10 +9,13 @@ or from code/ in regime-aware-execution:  python -m blanco.note_tables
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from .floats import FLOATS
 
 HERE = Path(__file__).resolve().parent
 RES = HERE / "results"
@@ -26,24 +29,23 @@ def f(x, d=2):
     return s.replace("-", "$-$") if s.startswith("-") else s
 
 
-def table(caption, label, colspec, header, rows, notes):
+def table(label, colspec, header, rows, *facts):
+    """Title and notes come from floats.py; `facts` are numbers of the notes checked against the data."""
+    title, notes = FLOATS[label]
+    for x in facts:
+        assert x in notes, f"{label}: the notes in floats.py do not say {x!r}"
     body = "\n".join(rows)
-    wide = len(colspec) > 9            # wide tables are scaled to the text width (needs graphicx)
-    open_ = "\\resizebox{\\textwidth}{!}{" if wide else ""
-    close_ = "}" if wide else ""
     return rf"""
 \begin{{table}}[ht]\centering\small
-\caption{{{caption}}}\label{{{label}}}
-{open_}\begin{{tabular}}{{{colspec}}}
+\caption{{{title}.}}\label{{{label}}}
+\fittotext{{\begin{{tabular}}{{{colspec}}}
 \toprule
 {header}
 \midrule
 {body}
 \bottomrule
-\end{{tabular}}{close_}
-\begin{{minipage}}{{0.95\textwidth}}\footnotesize\smallskip
-{notes}
-\end{{minipage}}
+\end{{tabular}}}}
+\floatnotes{{{notes}}}
 \end{{table}}
 """
 
@@ -66,85 +68,103 @@ def t_regime_beta() -> str:
             r"\cmidrule(lr){2-7}\cmidrule(lr){8-10}" "\n"
             r"NYSE size deciles & Pooled & C$\to$N & N$\to$S & S$\to$C & Crisis $-$ rest & Wald & "
             r"Pooled & Crisis $-$ rest & Wald\\")
-    notes = (r"$\beta$ estimated on stock $\times$ year $\times$ regime cells, CRSP daily 2005--2024 "
-             f"({st.loc['all', 'cells']:,.0f} cells with at least 5 days, "
-             f"{st.loc['all', 'stocks']:,.0f} stocks), regime = most likely filtered regime of the SPY "
-             r"HMM. Each log outcome is regressed on regime dummies within stock-year; the elasticity "
-             r"between two regimes is the ratio of the jumps in the outcome and in log volatility "
-             r"(Parkinson), so the regime dummies act as instruments. Turnover: $\beta=1-\delta e$ with "
-             r"$\delta=\tfrac12$; Amihud: ratio for an order fixed in shares. C, N, S: calm, normal, "
-             r"stressed. Pooled: 2SLS with all three dummies. Crisis $-$ rest: S$\to$C minus the mean of "
-             r"the other two segments. Wald: equality of the three segment $\beta$s, $\chi^2_2$ (5\% "
-             r"critical value 5.99). Standard errors clustered by stock and by year-regime.")
-    return table(r"Elasticity of impact to volatility across market regimes", "tab:regimebeta",
-                 "lccccccccc", head, rows, notes)
+    return table("tab:regimebeta", "lccccccccc", head, rows,
+                 f"{st.loc['all', 'cells']:,.0f} cells", f"{st.loc['all', 'stocks']:,.0f} stocks")
 
 
 # ----------------------------------------------------------------------------- decile map
 def t_value_map() -> str:
     v = pd.read_csv(RES / "value_map.csv")
+    flt = pd.read_csv(RES / "sens_filter.csv").set_index("asset").filter_crisis
+    bp = pd.read_csv(RES / "revision_bp.csv").set_index("decile")     # one trader, two order sizes
     rows = []
     for d in [str(i) for i in range(1, 11)]:
         x = v[(v.measure == "range") & (v.decile == d) & (v.beta_source == "beta_vol")].iloc[0]
         y = v[(v.measure == "range") & (v.decile == d) & (v.beta_source == "beta_amihud")].iloc[0]
         rows.append(f"{d} & {f(x.beta)} & {f(x.kappa_ratio)} & {f(x.save_all_pct)} & "
-                    f"{f(x.save_crisis_pct)} & {f(x.save_crisis_bp_1pct_sqrt, 1)} & "
-                    f"{f(x.save_crisis_bp_5pct_sqrt, 1)} & {f(y.beta)} & {f(y.save_crisis_pct)} \\\\")
+                    f"{f(x.save_crisis_pct)} & {f(flt['D' + d])} & {f(bp.loc[d, 'crisis_bp_0.5'], 1)} & "
+                    f"{f(bp.loc[d, 'crisis_bp_0.05'], 1)} & {f(y.beta)} & {f(y.save_crisis_pct)} \\\\")
     rows.append(r"\midrule")
-    for name, meas in (("SPY, CRSP", "close"), ("SPY, HMM calibration", "hmm")):
+    for name, meas in (("SPY, daily returns", "close"), ("SPY, hidden Markov model", "hmm")):
         x = v[(v.measure == meas) & v.decile.str.startswith("SPY")]
         x = x.iloc[(x.beta - 0.7).abs().argsort()].iloc[0]
+        b = bp.loc["SPY (CRSP)" if meas == "close" else "SPY (paper)"]
         rows.append(f"{name} & {f(x.beta)} & {f(x.kappa_ratio)} & {f(x.save_all_pct)} & "
-                    f"{f(x.save_crisis_pct)} & {f(x.save_crisis_bp_1pct_sqrt, 1)} & "
-                    f"{f(x.save_crisis_bp_5pct_sqrt, 1)} & & \\\\")
-    head = (r"& \multicolumn{6}{c}{$\beta$ from turnover} & \multicolumn{2}{c}{$\beta$ from Amihud}\\"
-            r"\cmidrule(lr){2-7}\cmidrule(lr){8-9}" "\n"
-            r"& & $\kappa_{\text{crisis}}/\kappa_{\text{calm}}$ & \multicolumn{2}{c}{Saving (\% of $J$)} "
+                    f"{f(x.save_crisis_pct)} & {f(flt['SPY']) if meas == 'hmm' else ''} & "
+                    f"{f(b['crisis_bp_0.5'], 1)} & {f(b['crisis_bp_0.05'], 1)} & & \\\\")
+    head = (r"& \multicolumn{7}{c}{$\beta$ from turnover} & \multicolumn{2}{c}{$\beta$ from Amihud}\\"
+            r"\cmidrule(lr){2-8}\cmidrule(lr){9-10}" "\n"
+            r"& & $\kappa_{\text{crisis}}/\kappa_{\text{calm}}$ & \multicolumn{3}{c}{Saving (\% of $J$)} "
             r"& \multicolumn{2}{c}{Crisis starts (bp)} & & Crisis\\"
-            r"\cmidrule(lr){4-5}\cmidrule(lr){6-7}" "\n"
-            r"Decile & $\beta$ & & All & Crisis & 1\% ADV & 5\% ADV & $\beta$ & (\%)\\")
-    notes = (r"Saving of the regime-aware policy over classic Almgren--Chriss on $J$, both correctly "
-             r"specified, exact recursion with the estimated switching matrix and the regime observed; "
-             r"five-day programs. Each stock's volatility in each market regime is its Parkinson "
-             r"range volatility on the days of that regime, CRSP 2005--2024; stocks need at least 10 "
-             r"days in every regime, and each stock enters the decile it spends most time in. $\beta$ "
-             r"is the 2SLS estimate of the decile (the paper's CRSP table, \texttt{tab:crsp}). Basis points: square-root "
-             r"law calibrated at the order's own size (1\% or 5\% of a day's volume over five days). "
-             r"SPY, CRSP: SPY measured like a stock, with close-to-close volatility; "
-             r"SPY, HMM calibration: the volatilities of the four regimes estimated on CRSP SPY (\texttt{tab:regimes}); both at $\beta=0.7$.")
-    return table(r"Value of regime information by NYSE size decile", "tab:valuemap",
-                 "lcccccccc", head, rows, notes)
+            r"\cmidrule(lr){4-6}\cmidrule(lr){7-8}" "\n"
+            r"Decile & $\beta$ & & All & Crisis & Crisis, filter & 50\% ADV & 5\% ADV & $\beta$ & (\%)\\")
+    return table("tab:valuemap", "lccccccccc", head, rows)
 
 
 # ----------------------------------------------------------------------------- baskets
 def t_baskets() -> str:
-    m = pd.read_csv(RES / "basket_map.csv")
-    b = pd.read_csv(RES / "basket_breakeven.csv")
-    m = m[m.beta_source == "decile beta (volume)"]
-    sizes = ["1", "5", "20", "100", "decile EW"]
-    rows = []
-    for d in range(1, 11):
-        x = m[m.decile == d].set_index("N")
-        y = b[b.decile == d].set_index("N")
-        rows.append(f"{d} & " + " & ".join(f(x.loc[n, "save_crisis_pct"], 1) for n in sizes) + " & "
-                    + " & ".join(f(x.loc[n, "save_all_pct"], 1) for n in ("1", "20", "decile EW"))
-                    + " & " + " & ".join(f(y.loc[n, "breakeven_all"]) for n in ("1", "20", "decile EW"))
-                    + r" \\")
-    head = (r"& \multicolumn{5}{c}{Crisis starts, saving (\%)} & \multicolumn{3}{c}{All starts (\%)} "
+    """Main text: deciles 1, 5 and 10, one stock and 20 stocks."""
+    m = pd.read_csv(RES / "sens_baskets.csv").set_index(["convention", "decile", "N"]).sort_index()
+    u, r = "same urgency", "same lam per notional"
+    cols = [(v, c, n, k) for v, k in (("save_crisis", 1), ("save_all", 1), ("be_all", 2))
+            for c, n in ((u, 1), (u, 20), (r, 20))]
+    rows = [f"{d} & " + " & ".join(f(m.loc[(c, d, n), v], k) for v, c, n, k in cols) + r" \\" for d in (1, 5, 10)]
+    three = r"\multicolumn{2}{c}{Same urgency} & Same $\lambda$"
+    head = (r"& \multicolumn{3}{c}{Crisis starts, saving (\%)} & \multicolumn{3}{c}{All starts, saving (\%)} "
+            r"& \multicolumn{3}{c}{Break-even $\beta$}\\\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}" "\n"
+            f"& {three} & {three} & {three}" r"\\\cmidrule(lr){2-3}\cmidrule(lr){4-4}\cmidrule(lr){5-6}"
+            r"\cmidrule(lr){7-7}\cmidrule(lr){8-9}\cmidrule(lr){10-10}" "\n"
+            r"Decile & $N=1$ & $N=20$ & $N=20$ & $N=1$ & $N=20$ & $N=20$ & $N=1$ & $N=20$ & $N=20$\\")
+    return table("tab:baskets", "lccccccccc", head, rows)
+
+
+def t_baskets_full() -> str:
+    m = pd.read_csv(RES / "sens_baskets.csv").set_index(["convention", "decile", "N"]).sort_index()
+    u, r = "same urgency", "same lam per notional"
+    cols = [("save_crisis", u, 1, 1), ("save_crisis", u, 20, 1), ("save_crisis", u, 100, 1),
+            ("save_crisis", r, 20, 1), ("save_crisis", r, 100, 1), ("save_all", u, 1, 1), ("save_all", u, 20, 1),
+            ("save_all", r, 20, 1), ("be_all", u, 1, 2), ("be_all", u, 20, 2), ("be_all", r, 20, 2)]
+    rows = [f"{d} & " + " & ".join(f(m.loc[(c, d, n), v], k) for v, c, n, k in cols) + r" \\"
+            for d in range(1, 11)]
+    head = (r"& \multicolumn{5}{c}{Crisis starts, saving (\%)} & \multicolumn{3}{c}{All starts, saving (\%)} "
             r"& \multicolumn{3}{c}{Break-even $\beta$}\\"
             r"\cmidrule(lr){2-6}\cmidrule(lr){7-9}\cmidrule(lr){10-12}" "\n"
-            r"Decile & $N=1$ & 5 & 20 & 100 & All & 1 & 20 & All & 1 & 20 & All\\")
-    notes = (r"A basket of $N$ stocks from one NYSE size decile, equal dollar weights, sold as one "
-             r"program with a common schedule. Risk follows the basket's volatility, "
-             r"$\sigma_N^2(z)=\overline{\text{var}}(z)/N+(1-1/N)\overline{\text{cov}}(z)$, with the "
-             r"mean variance and mean pairwise covariance of the decile in regime $z$ measured day by "
-             r"day from CRSP 2005--2024; impact is the mean across stocks of "
-             r"$(\sigma_i(z)/\bar\sigma_i)^\beta$, with $\beta$ the decile's turnover estimate. All: "
-             r"the whole decile, equal-weighted. Saving: regime-aware over classic AC on $J$, both "
-             r"correctly specified. Break-even: true $\beta$ beyond which a policy designed at "
-             r"$\hat\beta=0.7$ does worse than AC designed at $\hat\beta$, all starts.")
-    return table(r"Baskets: value of regime information and break-even $\beta$ by basket size",
-                 "tab:baskets", "lccccccccccc", head, rows, notes)
+            r"& \multicolumn{3}{c}{Same urgency} & \multicolumn{2}{c}{Same $\lambda$} & "
+            r"\multicolumn{2}{c}{Same urgency} & Same $\lambda$ & \multicolumn{2}{c}{Same urgency} & Same $\lambda$\\"
+            r"\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-9}\cmidrule(lr){10-11}"
+            r"\cmidrule(lr){12-12}" "\n"
+            r"Decile & $N=1$ & 20 & 100 & 20 & 100 & 1 & 20 & 20 & 1 & 20 & 20\\")
+    return table("tab:basketsfull", "lccccccccccc", head, rows)
+
+
+def t_urgency() -> str:
+    t = pd.read_csv(RES / "sens_urgency.csv"); v = ["save_all", "save_crisis", "be_all", "be_crisis"]
+    cells = lambda x: " & ".join(f(x[k], 1 if k.startswith("save") else 2) for k in v)
+    rows = [r"\multicolumn{5}{l}{\textit{Panel A. Urgency of the average market, $\kappa M$, in a five-day program}}\\"]
+    rows += [f"{x.x:g} & {cells(x)} \\\\" for _, x in t[(t.kind == "kM") & (t.x >= 1)].iterrows()]
+    rows += [r"\midrule", r"\multicolumn{5}{l}{\textit{Panel B. Length of the program in days, same trader and impact}}\\"]
+    rows += [f"{x.x:g} & {cells(x)} \\\\" for _, x in t[t.kind.str.contains("fixed")].iterrows()]
+    head = (r"& \multicolumn{2}{c}{Saving (\%)} & \multicolumn{2}{c}{Break-even $\beta$}\\"
+            r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}" "\n" r"& All starts & Crisis starts & All starts & Crisis starts\\")
+    return table("tab:urgency", "lcccc", head, rows)
+
+
+def t_betamap() -> str:
+    t = pd.read_csv(RES / "sens_mapping.csv").sort_values("decile")
+    rows = [f"{int(x.decile)} & {f(x.e)} & " + " & ".join(
+        f"{f(x['b_' + k])} & {f(x['cr_' + k], 1)}" for k in ("sqrt", "linear", "invariance_linear")) + r" \\"
+        for _, x in t.iterrows()]
+    head = (r"& & \multicolumn{2}{c}{$\delta=\tfrac12$} & \multicolumn{2}{c}{$\delta=1$} & "
+            r"\multicolumn{2}{c}{Linear invariance}\\\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}" "\n"
+            r"Decile & $e$ & $\beta$ & Saving (\%) & $\beta$ & Saving (\%) & $\beta$ & Saving (\%)\\")
+    return table("tab:betamap", "lccccccc", head, rows)
+
+
+def t_transition() -> str:
+    P = np.array(json.loads((RES / "regime_params.json").read_text())["transmat"])
+    nm = ["Calm", "Normal", "Stressed", "Crisis"]
+    return table("tab:transition", "lcccc", r"From $\backslash$ to & Calm & Normal & Stressed & Crisis\\",
+                 [f"{nm[i]} & " + " & ".join(f(v, 3) for v in P[i]) + r" \\" for i in range(4)])
 
 
 def t_basket_moments() -> str:
@@ -160,12 +180,7 @@ def t_basket_moments() -> str:
             r"\cmidrule(lr){3-6}\cmidrule(lr){7-10}\cmidrule(lr){11-12}" "\n"
             r"Decile & Stocks & Calm & Normal & Stressed & Crisis & Calm & Normal & Stressed & Crisis "
             r"& Stock & Systematic\\")
-    notes = (r"CRSP daily 2005--2024, days with at least 20 stocks in the decile. Stock volatility: "
-             r"square root of the cross-sectional mean squared return. Mean correlation: mean pairwise "
-             r"covariance over mean variance, from the equal-weighted decile return. Systematic: square "
-             r"root of the mean pairwise covariance.")
-    return table(r"Stock volatility and correlation by market regime", "tab:basketmoments",
-                 "lcccccccccccc", head, rows, notes)
+    return table("tab:basketmoments", "lcccccccccccc", head, rows)
 
 
 def t_regime_value() -> str:
@@ -181,88 +196,81 @@ def t_regime_value() -> str:
         rows.append(f"{lab[g]} & " + " & ".join(cells) + r" \\")
     head = (r"& \multicolumn{4}{c}{Turnover} & \multicolumn{4}{c}{Amihud}\\"
             r"\cmidrule(lr){2-5}\cmidrule(lr){6-9}" "\n"
-            r"& \multicolumn{2}{c}{Crisis starts} & \multicolumn{2}{c}{All} & "
-            r"\multicolumn{2}{c}{Crisis starts} & \multicolumn{2}{c}{All}\\" "\n"
+            r"& \multicolumn{2}{c}{Crisis starts} & \multicolumn{2}{c}{All starts} & "
+            r"\multicolumn{2}{c}{Crisis starts} & \multicolumn{2}{c}{All starts}\\" "\n"
             r"Deciles & Measured & Constant & Measured & Constant & Measured & Constant & Measured & "
             r"Constant\\")
-    notes = (r"Saving of the regime-aware policy over classic AC on $J$ (\%), exact recursion with the "
-             r"estimated switching matrix. Measured: impact profile across regimes as estimated in "
-             r"Table~\ref{tab:regimebeta}. Constant: $\eta\propto\sigma^\beta$ with the pooled $\beta$, "
-             r"on the same volatility profile. Volatility profiles are measured within stock-year, so "
-             r"levels are below those of Table~\ref{tab:valuemap}; the comparison is between columns.")
-    return table(r"Value with the impact profile measured regime by regime", "tab:regimevalue",
-                 "lcccccccc", head, rows, notes)
+    return table("tab:regimevalue", "lcccccccc", head, rows)
 
 
 # ----------------------------------------------------------------------------- replay
-def _be(x, y, lo, hi):
-    """Linear interpolation of the zero crossing between beta = lo and hi."""
-    return lo + (hi - lo) * x / (x - y)
-
-
 def t_replay() -> str:
     r = pd.read_csv(RES / "replay.csv")
     a = r[(r.truth == "daily") & (r.beta_hat == 0.7) & (r.beta_true == 0.7)].iloc[0]
-    rac_ci = a.RAC_all_ci.split(" to "); racc_ci = a.RAC_crisis_ci.split(" to ")
-    ew_ci = a["AC-EWMA_all_ci"].split(" to "); ewc_ci = a["AC-EWMA_crisis_ci"].split(" to ")
-    d_all, d_cr = a.RAC_minus_EWMA_all, a.RAC_minus_EWMA_crisis
+    c = pd.read_csv(RES / "replay_checks.csv").set_index("policy")
+    pr = json.loads((RES / "replay_checks_text.json").read_text())["predicted"]
+    # replay.py and replay_checks.py are two codes for the same replay
+    for k, col in (("RAC", "RAC"), ("RAC full", "RAC-full"), ("EWMA 0.94", "AC-EWMA")):
+        assert abs(c.loc[k, "all"] - a[f"{col}_all"]) < .02 and abs(c.loc[k, "crisis"] - a[f"{col}_crisis"]) < .02
+    lo, hi = a.RAC_minus_EWMA_all.split(" [")[1].rstrip("]").split(", ")
 
-    def ci(c):
-        return "[" + ", ".join(f(float(v)) for v in c) + "]"
+    def line(name, k):
+        x = c.loc[k]
+        return (f"{name} & {f(x['all'])} & [{f(x.all_lo)}, {f(x.all_hi)}] & {f(x.crisis)} & {f(x.covid)} & "
+                f"{f(x.other)} \\\\")
+    vv = pd.read_csv(RES / "revision_volume.csv").query("impact == 'power law'").set_index("policy")
+    assert abs(vv.loc["RAC", "all"] - c.loc["RAC", "all"]) < .01
 
-    def dci(s):
-        v, rest = s.split(" [")
-        lo, hi = rest.rstrip("]").split(", ")
-        return f"{f(float(v))} [{f(float(lo))}, {f(float(hi))}]"
-
-    rows = [f"Model prediction (2005--2015 model, regime observed) & {f(a.model_all)} & & "
-            f"{f(a.model_crisis)} & \\\\",
-            f"Regime-aware, out-of-sample filter & {f(a.RAC_all)} & {ci(rac_ci)} & {f(a.RAC_crisis)} & "
-            f"{ci(racc_ci)} \\\\",
-            f"Regime-aware, full-sample parameters & {f(a['RAC-full_all'])} & & "
-            f"{f(a['RAC-full_crisis'])} & \\\\",
-            f"AC re-solved daily at an EWMA volatility forecast & {f(a['AC-EWMA_all'])} & {ci(ew_ci)} & "
-            f"{f(a['AC-EWMA_crisis'])} & {ci(ewc_ci)} \\\\",
+    def vol(name, k):
+        x = vv.loc[k]
+        return (f"{name} & {f(x['all'])} & [{f(x.lo)}, {f(x.hi)}] & {f(x.crisis)} & {f(x.covid)} & "
+                f"{f(x.other)} \\\\")
+    g = c.loc["RAC"] - c.loc["EWMA 0.94"]
+    rows = [f"Model prediction, observed regime & {f(a.model_all)} & & {f(pr['oracle']['crisis'])} & & \\\\",
+            f"Model prediction, filtered regime & {f(pr['filter']['all'])} & & {f(pr['filter']['crisis'])} & & \\\\", r"\midrule",
+            line("RAC-filtered, 2005--2015 parameters", "RAC"),
+            line("RAC-filtered, 2005--2025 parameters", "RAC full"),
+            line("AC-EWMA, decay 0.94", "EWMA 0.94"), line("AC-EWMA, decay 0.80", "EWMA 0.80"),
+            line("AC-HAR", "HAR"), line("AC, level of range volatility", "AC, GK level 2005-15"),
+            vol("AC in volume time, one for one", "volume"), vol("AC in volume time, half response", "volume, half"),
             r"\midrule",
-            f"Regime-aware minus EWMA (points) & \\multicolumn{{2}}{{c}}{{{dci(d_all)}}} & "
-            f"\\multicolumn{{2}}{{c}}{{{dci(d_cr)}}} \\\\"]
-    head = (r"& \multicolumn{2}{c}{All starts} & \multicolumn{2}{c}{Crisis starts}\\"
-            r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}" "\n"
-            r"Policy & Saving (\%) & 95\% interval & Saving (\%) & 95\% interval\\")
-    notes = (r"SPY. The four-state HMM is estimated on 2005--2015 and frozen; the forward filter runs in "
-             r"real time through 2016--2025. A five-day program (13 steps a day) starts on every "
-             f"trading day from January 2016: {int(a.programs):,} programs, {int(a.crisis_starts)} of "
-             r"them starting in the filtered crisis regime. Each day the policy trades on the filtered "
-             r"belief at the previous close. $J$ is evaluated with the Garman--Klass volatility "
-             r"realised that day, $\eta_d\propto\sigma_d^{\beta}$, $\hat\beta=\beta=0.7$. Saving over "
-             r"classic AC designed for the unconditional 2005--2015 market. EWMA: RiskMetrics, decay "
-             r"0.94, on Garman--Klass variance; AC re-solved each day for the remaining horizon. "
-             r"Intervals: moving-block bootstrap over start dates, blocks of 20.")
-    t1 = table(r"Out-of-sample historical replay, SPY 2016--2025", "tab:replay", "lcccc", head, rows,
-               notes)
+            f"RAC-filtered minus AC-EWMA 0.94 (points) & {f(g['all'])} & [{f(float(lo))}, {f(float(hi))}] & "
+            f"{f(g.crisis)} & {f(g.covid)} & {f(g.other)} \\\\"]
+    head = (r"& \multicolumn{2}{c}{All starts} & \multicolumn{3}{c}{Crisis starts, saving (\%)}\\"
+            r"\cmidrule(lr){2-3}\cmidrule(lr){4-6}" "\n"
+            r"Policy & Saving (\%) & 95\% interval & All & COVID & Other\\")
+    t1 = table("tab:replay", "lccccc", head, rows, f"{int(a.programs):,} five-day programs",
+               f"{int(a.crisis_starts)} start in")
 
     w = pd.read_csv(RES / "replay_windows.csv")
     w = w[(w.beta_hat == 0.7) & ~w.window.str.startswith("year")]
-    rows = []
-    for i, (_, x) in enumerate(w.iterrows()):
+    lines = []
+    for _, x in w.iterrows():
         name = x.window.replace("start regime: ", "Starts in ").replace(" (", ", ").replace(")", "")
         name = name.replace("Feb-Apr", "Feb--Apr")
-        if i == 4:
-            rows.append(r"\midrule")
-        rows.append(f"{name} & {x.programs:,} & {f(x.AC_J_bps, 0)} & {f(x['RAC'])} & {f(x['AC-EWMA'])} \\\\")
-    head = r"Window & Programs & AC, $J$ (bp) & Regime-aware (\%) & EWMA (\%)\\"
-    notes = (r"Saving over classic AC on realised $J$ for programs starting in each window; design as "
-             r"in Table~\ref{tab:replay}. Start regime: most likely filtered regime at the previous "
-             r"close. $J$ in the paper's bp convention (linear impact calibrated at 10\% "
-             r"participation).")
-    t2 = table(r"Historical replay by start regime and episode", "tab:replaywin", "lcccc", head, rows,
-               notes)
+        lines.append(f"{name} & {x.programs:,} & {f(x.AC_J_bps, 0)} & {f(x['RAC'])} & {f(x['AC-EWMA'])} \\\\")
+    ep = pd.read_csv(RES / "replay_episodes.csv"); bp = pd.read_csv(RES / "revision_crisis_episodes.csv")
+    assert (ep.start == bp.start).all() and np.allclose(ep.RAC, bp.RAC)
+
+    def days(a, b):
+        a, b = pd.Timestamp(a), pd.Timestamp(b)
+        if a == b:
+            return f"{a.day} {a:%b %Y}"
+        return f"{a.day}--{b.day} {b:%b %Y}" if a.month == b.month else f"{a.day} {a:%b} to {b.day} {b:%b %Y}"
+    crises = [f"{days(x.start, x.end)} & {x.programs} & {f(y, 0)} & {f(x.RAC)} & {f(x.EWMA)} \\\\"
+              for (_, x), y in zip(ep.iterrows(), bp.AC_bp)]
+    head = (r"& & AC & \multicolumn{2}{c}{Saving (\%)}\\\cmidrule(lr){4-5}" "\n"
+            r"& Programs & $J$ (bp) & RAC-filtered & AC-EWMA\\")
+    pan = r"\multicolumn{5}{l}{\textit{%s}}\\"
+    t2 = table("tab:replaywin", "lcccc", head, [pan % "Panel A. Regime at the start of the program", *lines[:4], r"\midrule",
+                                               pan % "Panel B. Episodes in the crisis regime, by date of the starts", *crises])
+    t2 += table("tab:replaywindows", "lcccc", head, lines[4:])
 
     rows = []
     for bh in (0.7, 1.0):
         g = r[(r.truth == "daily") & (r.beta_hat == bh)].set_index("beta_true")
-        for lab, col in (("Model prediction", "model"), ("Replay, regime-aware", "RAC"),
-                         ("Replay, EWMA", "AC-EWMA")):
+        for lab, col in (("Model prediction", "model"), ("Realised, RAC-filtered", "RAC"),
+                         ("Realised, AC-EWMA", "AC-EWMA")):
             rows.append(f"$\\hat\\beta={bh:g}$, {lab} & "
                         + " & ".join(f"{f(g.loc[b, f'{col}_all'], 1)} ({f(g.loc[b, f'{col}_crisis'], 1)})"
                                      for b in g.index) + r" \\")
@@ -276,39 +284,52 @@ def t_replay() -> str:
     smooth = (dd - ds).abs()
     smax, sall = smooth.to_numpy().max(), smooth[[c for c in cols if c.endswith("all")]].to_numpy().max()
     head = r"& " + " & ".join(f"$\\beta={b:g}$" for b in bts) + r"\\"
-    notes = (r"Saving over classic AC on $J$ (\%), all starts and, in brackets, crisis starts, when the "
-             r"true $\beta$ differs from the design $\hat\beta$. Both policies are designed at "
-             r"$\hat\beta$; risk aversion is set in the true market. Smoothing the realised volatility "
-             f"over five days changes no entry by more than {sall:.1f} points on all starts and "
-             f"{smax:.1f} on crisis starts (results/replay.csv).")
-    t3 = table(r"Model risk in history: saving against the true $\beta$", "tab:replaygrid",
-               "l" + "c" * len(bts), head, rows, notes)
+    t3 = table("tab:replaygrid", "l" + "c" * len(bts), head, rows)
+    print(f"text of the appendix: smoothing over five days moves entries by up to {sall:.1f} points on "
+          f"all starts and {smax:.1f} on crisis starts")
+    return t1 + t2 + t3
 
-    g = r[(r.truth == "daily") & (r.beta_hat == 0.7)].set_index("beta_true")
-    be = {k: (_be(g.loc[1.0, c], g.loc[1.5, c], 1.0, 1.5)) for k, c in
-          (("m_all", "model_all"), ("m_cr", "model_crisis"), ("h_all", "RAC_all"), ("h_cr", "RAC_crisis"))}
-    rows = [f"Exact recursion, frozen 2005--2015 model & {f(be['m_all'])} & {f(be['m_cr'])} \\\\",
-            f"Historical replay, 2016--2025 & {f(be['h_all'])} & {f(be['h_cr'])} \\\\",
-            r"Simulation (paper's break-even table, \texttt{tab:breakeven}) & & \\"]
-    head = r"& All starts & Crisis starts\\"
-    notes = (r"True $\beta$ at which the regime-aware policy designed at $\hat\beta=0.7$ stops beating "
-             r"classic AC on $J$, interpolated linearly between $\beta=1$ and $\beta=1.5$. The "
-             r"simulation row is to be filled from the paper's own break-even table at $\hat\beta=0.7$.")
-    t4 = table(r"Break-even $\beta$: model and history ($\hat\beta=0.7$)", "tab:breakevenhist", "lcc",
-               head, rows, notes)
-    return t1 + t2 + t3 + t4
+
+# ----------------------------------------------------------------------------- criterion and other measures
+def t_mv() -> str:
+    t = pd.read_csv(RES / "revision_mv.csv")
+    nm = {"J": "$J$", "MV given start": "MV, given the starting regime", "MV pooled": "MV, all starts pooled"}
+    rows = [f"{nm[x.criterion]} & {f(x.saving, 1)} & {f(x['be_0.7'])} & {f(x['be_1'])} & {f(x['be_0.7_noswitch'])} & "
+            f"{f(x['be_1_noswitch'])} & {f(x.w_minimax, 1)} \\\\" for _, x in t.iterrows()]
+    head = (r"& & \multicolumn{2}{c}{Break-even $\beta$} & \multicolumn{2}{c}{Break-even, persistent regimes} & Minimax\\"
+            r"\cmidrule(lr){3-4}\cmidrule(lr){5-6}" "\n"
+            r"Criterion & Saving (\%) & $\hat\beta=0.7$ & $\hat\beta=1$ & $\hat\beta=0.7$ & $\hat\beta=1$ & $w$\\")
+    return table("tab:mvexact", "lcccccc", head, rows)
+
+
+def t_liquidity() -> str:
+    s = pd.read_csv(RES / "spread_beta.csv").query("measure == 'moment'").set_index("group")
+    r = pd.read_csv(RES / "crsp_ps_beta.csv", dtype={"decile": str}).set_index(["decile", "sigma"])
+    rows = [r"\multicolumn{4}{l}{\textit{Panel A. Bid--ask spread}}\\", r"Deciles & Calm (\%) & Crisis (\%) & Elasticity\\"]
+    for g, n in (("1", "1"), ("2-3", "2--3"), ("4-7", "4--7"), ("8-10", "8--10")):
+        x = s.loc[g]
+        rows.append(f"{n} & {f(x.spread_calm_pct)} & {f(x.spread_crisis_pct)} & "
+                    + (f"{f(x.beta_calm_crisis)} ({f(x.beta_calm_crisis_se)})" if np.isfinite(x.beta_calm_crisis) else "--") + r" \\")
+    rows += [r"\midrule", r"\multicolumn{4}{l}{\textit{Panel B. Return reversal}}\\",
+             r"Deciles & $t$ of the response & Elasticity, own volatility & Elasticity, market volatility\\"]
+    for d in ("1", "2", "3", "5", "10", "all"):
+        o, m = r.loc[(d, "own")], r.loc[(d, "market")]
+        rows.append(f"{d.capitalize()} & {f(o.gamma0_t, 1)} & {f(o.beta_ps)} ({f(o.se)}) & {f(m.beta_ps)} ({f(m.se)}) \\\\")
+    title, notes = FLOATS["tab:liquidity"]
+    out = table("tab:liquidity", "lccc", "%", rows)
+    return out.replace("%\n\\midrule\n", "")
 
 
 def main() -> None:
     parts = [
         "% Generated by academic/papers/regime_execution/note_tables.py from results/*.csv.\n"
         "% Do not edit by hand: rerun the script.\n",
-        "% ---- Main text, Section 4.3", t_regime_beta(),
+        "% ---- Main text, Section 5.2", t_urgency(),
         "% ---- Main text, Section 5.3", t_value_map(),
         "% ---- Main text, Section 5.4", t_baskets(),
-        "% ---- Main text, Section 6 (two tables) and Section 7.3 (break-even), appendix (grid)",
+        "% ---- Main text, Section 6 (two tables), appendix (grid)",
         t_replay(),
-        "% ---- Appendix", t_regime_value(), t_basket_moments(),
+        "% ---- Appendix", t_baskets_full(), t_mv(), t_liquidity(), t_transition(), t_betamap(), t_regime_beta(), t_regime_value(), t_basket_moments(),
     ]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(parts), encoding="utf-8")

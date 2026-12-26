@@ -37,6 +37,7 @@ or from code/ in regime-aware-execution:  python -m blanco.nonlinear_impact
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -214,5 +215,19 @@ def main() -> None:
     print(pd.DataFrame(be).round(3).to_string(index=False))
 
 
+def p175(beta: float, X: float) -> None:
+    """One cell of p = 1.75 that nonlinear_powers.csv does not have, or beta = 0.7 as a check against it."""
+    r = run(beta, beta, 1.75, X, Grid(X))
+    if beta == 0.7:
+        old = pd.read_csv(OUT / "nonlinear_powers.csv").set_index(["p", "X"]).loc[(1.75, X)]
+        assert abs(r["save_all_pct"] - old["save_all_pct_b0.7"]) < 1e-6
+        assert abs(r["save_crisis_pct"] - old["save_crisis_pct_b0.7"]) < 1e-6
+    pd.DataFrame([r]).to_csv(OUT / f"nonlinear_p175_b{beta:g}_X{X:g}.csv", index=False)
+    print(r, flush=True)
+
+
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 4 and sys.argv[1] == "--p175":
+        p175(float(sys.argv[2]), float(sys.argv[3]))
+    else:
+        main()

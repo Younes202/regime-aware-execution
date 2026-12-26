@@ -1,0 +1,14 @@
+switching,beta_hat,kM,roots,sign_condition
+persistent,0.7,1.0,[1.194],True
+persistent,0.7,1.5,[1.238],True
+persistent,0.7,2.0,[1.275],True
+persistent,0.7,3.0,[1.315],True
+persistent,0.7,4.0,[1.326],True
+estimated,0.7,0.5,"[0.376, 2.452]",False
+estimated,0.7,1.0,[1.044],False
+estimated,0.7,1.5,[1.103],True
+estimated,0.7,2.0,[1.161],True
+estimated,0.7,3.0,[1.23],True
+estimated,0.7,4.0,[1.262],True
+estimated,1.0,2.0,[1.327],True
+doubled,1.0,2.0,[1.288],False
